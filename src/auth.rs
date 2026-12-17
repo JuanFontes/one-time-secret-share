@@ -1,6 +1,6 @@
 use crate::random_token;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD as B64};
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 use std::net::IpAddr;
 
@@ -81,6 +81,24 @@ impl Signer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn v2_sessions_forms_and_rate_limit_buckets_survive_upgrades() {
+        // Fixed HMAC-SHA256 vectors generated with Python hmac and a synthetic zero key.
+        let signer = Signer::new("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
+        let session = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8.\
+                       JBalpUr94gEkTTPpt5a31gK5Gf66IqY8FIMVLBN4Q6E";
+        let token = "500.ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8.\
+                     Ako3kzIEDUXaJp-PzX9XnhQSqsU4IQVoTmVCnIDoug4";
+
+        assert_eq!(signer.session(Some(session)), (session.to_owned(), false));
+        assert!(signer.valid(session, "create", token, 501, 1800));
+        assert_eq!(
+            signer.bucket("create", [192, 0, 2, 1].into()),
+            "NAP2h6a9S6WJESD9EVInsnPsSxYSZH4j5cydBBSbpNg"
+        );
+    }
+
     #[test]
     fn signatures_bind_session_action_link_and_deadline() {
         let signer = Signer::new(&random_token());
