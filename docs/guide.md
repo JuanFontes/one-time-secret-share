@@ -59,7 +59,22 @@ The first startup converts legacy UUIDs to hashes and UTC timestamps to Unix sec
 
 ## Development and verification
 
-Use Python 3.11 or later. Follow [the first-time setup](../README.md#first-time-setup) to create a local key. Skip the Compose startup step. Run these commands from the repository root.
+Use Python 3.11 or later and run commands from the repository root. If you already have a valid `.env`, skip key generation. Otherwise run the following command once. It refuses to overwrite an existing file.
+
+```sh
+python3 - <<'PY'
+import base64
+import os
+import secrets
+
+os.umask(0o077)
+key = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("ascii")
+with open(".env", "x") as config:
+    config.write(f"SECRET_KEY={key}\n")
+PY
+```
+
+Create a virtual environment and start Flask.
 
 ```sh
 python3 -m venv .venv
