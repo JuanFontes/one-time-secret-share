@@ -24,7 +24,9 @@ On macOS with Apple silicon or Linux ARM64 and x86_64, follow the [Homebrew inst
 
 ### Download a release
 
-Download the archive for your operating system and processor from [Releases](https://github.com/JuanFontes/one-time-secret-share/releases/latest). Compare its SHA-256 digest with the entry in `SHA256SUMS`. Use `shasum -a 256` on macOS, `sha256sum` on Linux or `Get-FileHash` in PowerShell. Extract the archive, open a terminal in the extracted directory and run `./secret-share` or `.\secret-share.exe` on Windows.
+Download the archive for your operating system and processor from [Releases](https://github.com/JuanFontes/one-time-secret-share/releases/latest). Compare its SHA-256 digest with the entry in `SHA256SUMS`. Use `shasum -a 256` on macOS, `sha256sum` on Linux or `Get-FileHash` in PowerShell.
+
+Extract the archive and open a terminal in the extracted directory. Start the server with `./secret-share serve --port 5050` on macOS or Linux, or `.\secret-share.exe serve --port 5050` in Windows PowerShell.
 
 ### Build from source
 
@@ -32,14 +34,20 @@ To build from source, use a current stable Rust toolchain and a C compiler for b
 
 ```sh
 cargo build --release --locked
-./target/release/secret-share
+./target/release/secret-share serve --port 5050
 ```
 
-Open [127.0.0.1:5050](http://127.0.0.1:5050). Stop with Ctrl+C. The executable includes the templates, CSS, JavaScript and icons. You can run it outside the checkout.
+After the first build, only repeat the second command to start the same version. The executable includes the templates, CSS, JavaScript and icons. You can run it outside the checkout.
+
+### Check and restart the server
+
+Keep the server terminal open and visit [127.0.0.1:5050](http://127.0.0.1:5050). In a second terminal, use the same executable with `check` in place of `serve`. For a local build, run `./target/release/secret-share check --port 5050` from the repository root. Success produces no output and exits with status 0.
+
+Press **Ctrl+C** in the server terminal to stop. To restart, repeat the same `serve` command from the same directory. Running the executable without a subcommand also starts the server.
 
 The default data directory is `.secret-share` under the **working directory**. Use a fixed absolute `--data-dir` when moving or updating the executable. On Unix, keep the directory private (0700) and its key file private (0600). On Windows, choose a location in your private user profile and restrict access with Windows file permissions. The server refuses to generate a new key alongside an existing database. If the key is missing, restore the original key.
 
-To try another port, run the server in one terminal and check it from another.
+To try another port, start the server on [127.0.0.1:5051](http://127.0.0.1:5051) in one terminal and check it from another. Stop any server using this data directory first.
 
 ```sh
 ./target/release/secret-share serve --port 5051 --data-dir "$PWD/.secret-share"

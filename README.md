@@ -23,6 +23,7 @@ Opening the link shows a confirmation screen. The message stays hidden until you
 <p>
   <a href="#quick-start">🚀 Run with Docker</a> ·
   <a href="#homebrew">🍺 Homebrew</a> ·
+  <a href="#run-from-the-terminal">💻 Terminal</a> ·
   <a href="https://juanfontes.github.io/one-time-secret-share/">🌐 Website</a> ·
   <a href="#try-it-in-two-tabs">🔗 Try it</a> ·
   <a href="#tech-stack">🧰 Tech stack</a> ·
@@ -46,7 +47,7 @@ Open **[http://127.0.0.1:5050](http://127.0.0.1:5050)** on this computer and [tr
 
 The [startup script](start.sh) builds the Rust server and waits for it to be ready. On first start, the server generates an encryption key in the same Docker volume as the database. No `.env` file is required.
 
-**Prefer a single executable?** [Download a release](https://github.com/JuanFontes/one-time-secret-share/releases/latest) or [build it yourself](docs/guide.md#run-without-docker). The executable includes the entire web interface.
+**Prefer a single executable?** [Install with Homebrew](#homebrew) or [run a downloaded or locally built executable](#run-from-the-terminal). The web interface is included. Choose one method per port.
 
 **Coming from v1?** The Python version lives on [`legacy/v1`](https://github.com/JuanFontes/one-time-secret-share/tree/legacy/v1) and at [`v1.0.0`](https://github.com/JuanFontes/one-time-secret-share/tree/v1.0.0). Version 2.0 starts with a separate volume. [Plan the switch](docs/guide.md#upgrading-an-existing-installation) if you have pending links.
 
@@ -63,16 +64,45 @@ The [startup script](start.sh) builds the Rust server and waits for it to be rea
 
 ## Homebrew
 
-On **macOS with Apple silicon** or **Linux ARM64 and x86_64**, [JuanFontes/tap](https://github.com/JuanFontes/homebrew-tap#one-time-secret-share) installs the prebuilt Rust executable. [Homebrew](https://brew.sh/) adds the tap automatically.
+On **macOS with Apple silicon** or **Linux ARM64 and x86_64**, install once with [Homebrew](https://brew.sh/). It adds [JuanFontes/tap](https://github.com/JuanFontes/homebrew-tap#one-time-secret-share) automatically.
 
 ```sh
 brew install juanfontes/tap/secret-share
-secret-share --data-dir "$HOME/.secret-share"
 ```
 
-Open **[127.0.0.1:5050](http://127.0.0.1:5050)**. Press Ctrl+C to stop. Run the second command again to reuse your database and key. This directory is separate from the Docker volume.
+**Start the server** from any directory. Use the same command each time to reuse your database and key.
+
+```sh
+secret-share serve --port 5050 --data-dir "$HOME/.secret-share"
+```
+
+Keep the terminal open and visit **[127.0.0.1:5050](http://127.0.0.1:5050)**. Check the service from a second terminal with `secret-share check --port 5050`. Press **Ctrl+C** in the first terminal to stop.
 
 Use `brew upgrade secret-share` to update or `brew uninstall secret-share` to remove the executable. Both commands leave your data directory in place. See [configuration and HTTPS](docs/guide.md#configuration) to change the port or share across devices.
+
+## Run from the terminal
+
+**From a release.** [Download and verify the archive](docs/guide.md#download-a-release), extract it and open a terminal in the extracted folder. Use this command on macOS or Linux.
+
+```sh
+./secret-share serve --port 5050
+```
+
+On Windows, use PowerShell.
+
+```powershell
+.\secret-share.exe serve --port 5050
+```
+
+**From source.** With [Rust and a C compiler](docs/guide.md#build-from-source) installed, run `cargo build --release --locked` once from the repository root. Start the server from the same folder.
+
+```sh
+./target/release/secret-share serve --port 5050
+```
+
+1. **Open** [http://127.0.0.1:5050](http://127.0.0.1:5050) on this computer. Keep the terminal open.
+2. **Check** from a second terminal in the same folder. Replace `serve` with `check`, for example `./target/release/secret-share check --port 5050`. A successful check exits silently.
+3. **Stop** with **Ctrl+C**. Restart from the same folder to reuse the database and key in `.secret-share/`. This folder is separate from the Docker volume. To start from different folders, [set a fixed data directory](docs/guide.md#check-and-restart-the-server).
 
 ## Try it in two tabs
 

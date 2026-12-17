@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101211">
   <title>One secret. One link. One reveal. · One-Time Secret Share</title>
-  <meta name="description" content="Share a message through a link that expires after one reveal. Try the example, then run One-Time Secret Share with Docker Compose or install it with Homebrew.">
+  <meta name="description" content="Share a message through a link that expires after one reveal. Try the example, then run the server with Docker, Homebrew or a standalone executable.">
   <link rel="canonical" href="https://juanfontes.github.io/one-time-secret-share/">
   <meta property="og:title" content="One secret. One link. One reveal.">
   <meta property="og:site_name" content="One-Time Secret Share">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://juanfontes.github.io/one-time-secret-share/">
-  <meta property="og:description" content="Try a one-time link with a sample locker code. Run the Rust server on your own machine with Docker or Homebrew.">
+  <meta property="og:description" content="Try a one-time link with a sample locker code. Run the Rust server on your own machine with Docker, Homebrew or a standalone executable.">
   <meta property="og:image" content="https://juanfontes.github.io/one-time-secret-share/images/create-screen.jpg">
   <meta property="og:image:alt" content="One-Time Secret Share with a fictional locker code and a ten-minute timer">
   <link rel="icon" href="images/mark.svg" type="image/svg+xml">
@@ -26,6 +26,7 @@
       <a class="brand" href="#top"><img width="25" height="25" src="images/mark.svg" alt="">One-Time Secret Share</a>
       <a href="#tour">How it works</a>
       <a href="#docker">Docker</a>
+      <a href="#terminal">Terminal</a>
       <a href="https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md">Docs</a>
       <a href="https://github.com/JuanFontes/one-time-secret-share">GitHub <svg aria-hidden="true"><use href="images/icons.svg#arrow-up-right"/></svg></a>
     </nav>
@@ -91,7 +92,7 @@
       <div>
         <p class="label">Local setup · v2.0.1</p>
         <h2 id="docker-title">Your machine.<br>Your key.</h2>
-        <p>Choose Docker or Homebrew. Both run the same Rust server and web interface. Each keeps its own database and encryption key.</p>
+        <p>Choose one way to start the Rust server. Docker keeps the database and key in a volume. The Homebrew command stores them in your home directory.</p>
         <a class="text-link" href="https://github.com/JuanFontes/one-time-secret-share#quick-start">Read the setup guide <svg aria-hidden="true"><use href="images/icons.svg#arrow-right"/></svg></a>
       </div>
       <div>
@@ -116,10 +117,45 @@ cd one-time-secret-share
               </button>
             </div>
             <pre tabindex="0" aria-label="Homebrew install and startup commands"><code>brew install juanfontes/tap/secret-share
-secret-share --data-dir "$HOME/.secret-share"</code></pre>
+secret-share serve --port 5050 --data-dir "$HOME/.secret-share"</code></pre>
           </div>
-          <p class="small">The <a href="https://github.com/JuanFontes/homebrew-tap#one-time-secret-share">Homebrew tap</a> supports macOS on Apple silicon and Linux on ARM64 and x86_64. Open <code>127.0.0.1:5050</code>. Press Ctrl+C to stop. Reuse the second command to start again.</p>
+          <p class="small">Install once from the <a href="https://github.com/JuanFontes/homebrew-tap#one-time-secret-share">Homebrew tap</a> on Apple silicon Macs or Linux (ARM64 or x86_64). Open <code>127.0.0.1:5050</code>. Press Ctrl+C to stop. Run just the second line to start again.</p>
         </div>
+      </div>
+    </section>
+    <section id="terminal" class="split section" aria-labelledby="terminal-title">
+      <div>
+        <p class="label">Standalone executable</p>
+        <h2 id="terminal-title">Run from the terminal.</h2>
+        <p>Choose the command for your executable. Keep the terminal open and visit <code>127.0.0.1:5050</code> on this computer. Press Ctrl+C to stop.</p>
+        <p class="small">Restart from the same folder to reuse the database and key in <code>.secret-share/</code>.</p>
+        <a class="text-link" href="https://github.com/JuanFontes/one-time-secret-share/releases/latest">Download a release <svg aria-hidden="true"><use href="images/icons.svg#arrow-up-right"/></svg></a>
+        <a class="text-link" href="#source">Build from source <svg aria-hidden="true"><use href="images/icons.svg#arrow-right"/></svg></a>
+      </div>
+      <div>
+        <div class="window shell">
+          <div class="bar">
+            <span id="release-label">macOS or Linux</span>
+            <button type="button" id="copy-release" aria-labelledby="release-action release-label" hidden>
+              <svg aria-hidden="true"><use href="images/icons.svg#copy"/></svg><span id="release-action" aria-live="polite">Copy</span>
+            </button>
+          </div>
+          <pre tabindex="0" aria-label="Start the downloaded server"><code>./secret-share serve --port 5050</code></pre>
+        </div>
+        <p class="small">Run in the <a href="https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md#download-a-release">extracted release folder</a>. On Windows, use <code>.\secret-share.exe serve --port 5050</code> in PowerShell.</p>
+        <div id="source">
+          <div class="window shell">
+            <div class="bar">
+              <span id="source-label">Local build</span>
+              <button type="button" id="copy-source" aria-labelledby="source-action source-label" hidden>
+                <svg aria-hidden="true"><use href="images/icons.svg#copy"/></svg><span id="source-action" aria-live="polite">Copy</span>
+              </button>
+            </div>
+            <pre tabindex="0" aria-label="Start the locally built server"><code>./target/release/secret-share serve --port 5050</code></pre>
+          </div>
+          <p class="small">From the repository root, <a href="https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md#build-from-source">build once</a> with <code>cargo build --release --locked</code>. Then run the command above.</p>
+        </div>
+        <p class="small">To check either server, replace <code>serve</code> with <code>check</code> in a second terminal in the same folder. Success is silent.</p>
       </div>
     </section>
     <section class="split section" id="privacy" aria-labelledby="privacy-title">
