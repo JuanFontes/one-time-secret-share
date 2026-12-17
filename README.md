@@ -21,67 +21,62 @@ Opening the link shows a confirmation screen. The message stays hidden until you
 </p>
 
 <p>
-  <a href="#quick-start">🚀 Quick start</a> ·
+  <a href="#quick-start">🚀 Run with Docker</a> ·
   <a href="#try-it-in-two-tabs">🔗 Try it</a> ·
   <a href="#tech-stack">🧰 Tech stack</a> ·
   <a href="#privacy-and-limits">🔒 Privacy</a> ·
   <a href="docs/guide.md">📖 Developer guide</a>
 </p>
 
-<img src="docs/images/share-a-secret.jpg" width="680" alt="Share a secret form with a message field, a 10-minute expiration and the Create link button">
-
 </div>
 
 ## Quick start
 
-Use **Docker Compose v2**, **Python 3.11+** and a shell such as Bash or Zsh.
-If you already have a checkout with a valid key, [start the app](#start-the-app).
-Prefer to run Flask directly? Follow the [Python development guide](docs/guide.md#development-and-verification).
+**Run locally with Docker.** Start Docker Desktop or Docker Engine with the Compose plugin. You also need Git and a shell such as Bash, Zsh or WSL. Docker provides Python and SQLite.
 
 ### First-time setup
 
-Clone the repository. If you have pending links from an older version, [read the upgrade guide](docs/guide.md#upgrading-an-existing-installation) first.
+Copy this block into a terminal.
 
 ```sh
 git clone https://github.com/JuanFontes/one-time-secret-share.git
 cd one-time-secret-share
+./start.sh
 ```
 
-Generate an encryption key **once**. This creates a private `.env` file and refuses to overwrite an existing one.
+**Open [http://127.0.0.1:5000](http://127.0.0.1:5000)** when the terminal prints the address. You should see **Share a secret**. [Try your first link in two tabs](#try-it-in-two-tabs).
 
-```sh
-python3 - <<'PY'
-import base64
-import os
-import secrets
-
-os.umask(0o077)
-key = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("ascii")
-with open(".env", "x") as config:
-    config.write(f"SECRET_KEY={key}\n")
-PY
-```
-
-Keep the key private and reuse it across restarts. Without it, pending messages become unreadable.
+The [startup script](start.sh) generates a private `.env` key on the first run, builds the images and waits for the web and cleanup services. It reuses your key on later runs. If you have pending messages from an older version, [read the upgrade guide](docs/guide.md#upgrading-an-existing-installation) before starting.
 
 ### Start the app
 
-```sh
-docker compose up --build --detach --wait
-```
+Already cloned the project? Run these commands from the project directory as needed.
 
-Open **[localhost:5000](http://localhost:5000)**. Compose starts the web app and a cleanup service.
-Run `docker compose down` to stop both. The database stays in a named volume. Removing that volume deletes unopened messages.
+| I want to… | Command |
+| --- | --- |
+| Start or rebuild the app | `./start.sh` |
+| Start with an existing key using Compose directly | `docker compose up --build --detach --wait` |
+| Check both services | `docker compose ps` |
+| Read recent logs | `docker compose logs --tail 50 web cleanup` |
+| Stop and keep my messages | `docker compose down` |
+
+> [!TIP]
+> **Port 5000 busy?** Run `PORT=5050 ./start.sh` and open [127.0.0.1:5050](http://127.0.0.1:5050). To keep this setting, add `PORT=5050` to the generated `.env` file.
 
 <details>
-<summary>Port 5000 is busy, or the link only works on my computer</summary>
+<summary>Troubleshooting and other ways to run</summary>
 
-- **Port in use** — Add `PORT=5050` to `.env`, run the startup command again and open [localhost:5050](http://localhost:5050).
-- **Another device** — The default setup listens on `127.0.0.1`. A link to `localhost` points to the device opening it. See [optional HTTPS access](docs/guide.md#optional-https-access) before sharing across devices.
+- **Docker is unavailable** — Start Docker and check `docker compose version`. Use a recent Compose plugin that supports `--wait` and `--wait-timeout`.
+- **Missing key** — The script never overwrites an existing `.env`. Restore your original `SECRET_KEY` for pending links. On a fresh install with an empty template, move the template aside and run `./start.sh` again.
+- **Keeping messages** — Protect both `.env` and the database volume. Running `docker compose down --volumes` deletes the database. Losing the key makes pending messages unreadable.
+- **Another device** — Loopback links only work on this computer. Read about [HTTPS access](docs/guide.md#optional-https-access) before sharing across devices.
+- **Without Docker** — See the [Python development setup](docs/guide.md#development-and-verification).
 
 </details>
 
 ## Try it in two tabs
+
+<p align="center"><img src="docs/images/share-a-secret.jpg" width="680" alt="Share a secret form with a message field, a 10-minute expiration and the Create link button"></p>
 
 1. **Create.** In the first tab, type `Meet at gate 4`. Keep the default **10 minutes** or choose **1 minute**, **1 hour** or **1 day**. Select **Create link**.
 2. **Preview.** Select **Copy link** and paste it into a second tab. Refresh the confirmation page. The message is still available.

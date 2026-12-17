@@ -47,9 +47,9 @@ jobs:
         env:
           PORT: 51986
         run: |
-          export SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32) + "=")')"
           trap 'docker compose down --volumes' EXIT
-          docker compose up --build --detach --wait --wait-timeout 45
+          ./start.sh
+          test "$(stat -c '%a' .env)" = 600
           python3 tests/smoke.py
           npm --prefix tests/browser run test:app
           docker compose logs web > "$RUNNER_TEMP/access.log"
