@@ -12,7 +12,7 @@ clap = { version = "4", features = ["derive", "env"] }
 fernet = { version = "0.2.2", default-features = false, features = ["rustcrypto"] }
 getrandom = "0.4"
 hmac = "0.12"
-minijinja = "2"
+minijinja = "3"
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.10"
 sqlx = { version = "0.8", default-features = false, features = ["sqlite", "runtime-tokio"] }
