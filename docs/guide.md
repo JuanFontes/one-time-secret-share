@@ -120,6 +120,17 @@ cargo build --locked
 node --test tests/http.test.mjs
 ```
 
+### Dependency audit
+
+The [Rust dependency audit](../.github/workflows/audit.yml) scans `Cargo.lock` against [RustSec](https://rustsec.org/) on dependency changes and every Monday. Run it manually from Actions or use the same tool locally.
+
+```sh
+cargo install cargo-audit --version 0.23.0 --locked
+cargo audit
+```
+
+Review the dependency path with `cargo tree -i <crate>`. For a transitive dependency, check which versions its parent accepts. Commit the updated lockfile and rerun the affected tests and audit.
+
 ### Browser checks
 
 Use Node.js 24, Google Chrome and a disposable Compose project. Reserve the name `secret-share-check` and port 51986 for these tests. Use the default rate limits. The final command deletes the test volume.
