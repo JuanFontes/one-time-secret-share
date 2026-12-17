@@ -1,10 +1,35 @@
+x-service: &service
+  build: .
+  environment:
+    SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env or in the environment}
+    PREVIOUS_SECRET_KEYS: ${PREVIOUS_SECRET_KEYS:-}
+    PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+    TRUST_PROXY: ${TRUST_PROXY:-0}
+    CREATIONS_PER_MINUTE: ${CREATIONS_PER_MINUTE:-20}
+    GLOBAL_CREATIONS_PER_MINUTE: ${GLOBAL_CREATIONS_PER_MINUTE:-120}
+  read_only: true
+  tmpfs:
+    - /tmp:mode=1777,nosuid,nodev,noexec
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  volumes:
+    - secrets-data:/data
+  restart: unless-stopped
+
 services:
   web:
-    build: .
+    <<: *service
     ports:
-      - "5000:5000"
-    volumes:
-      - ./app:/app
-      - ./tests:/tests
-    env_file:
-      - .env
+      - "127.0.0.1:${PORT:-5000}:5000"
+  cleanup:
+    <<: *service
+    depends_on:
+      web:
+        condition: service_healthy
+    command: ["python", "-m", "flask", "--app", "app.main", "cleanup", "--watch"]
+    healthcheck:
+      disable: true
+
+volumes:
+  secrets-data:

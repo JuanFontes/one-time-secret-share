@@ -26,3 +26,16 @@ jobs:
           docker build --tag secret-share .
           docker run --rm secret-share python -m pip check
           docker run --rm secret-share python -c 'import importlib.util; assert importlib.util.find_spec("pytest") is None'
+      - name: Verify one-time delivery across Gunicorn workers
+        env:
+          PORT: 51986
+        run: |
+          export SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32) + "=")')"
+          trap 'docker compose down --volumes' EXIT
+          docker compose up --build --detach --wait --wait-timeout 45
+          python3 tests/smoke.py
+          docker compose logs web > "$RUNNER_TEMP/access.log"
+          if grep -q '/secret/' "$RUNNER_TEMP/access.log"; then
+            echo 'An access log contains a secret path'
+            exit 1
+          fi

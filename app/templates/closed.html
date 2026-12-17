@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Closed{% endblock %}
+{% block content %}
+<p>Private content is hidden. Closing the page does not revoke a link or clear your clipboard.</p>
+<a class="action" href="{{ url_for('index') }}">Create a secret</a>
+{% endblock %}

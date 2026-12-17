@@ -1,15 +1,11 @@
-# Only application sources and test inputs belong in the build context.
-*
+# Allow only runtime sources, assets and test inputs into the context.
+**
 !requirements.txt
 !requirements-dev.txt
-!app/
-!app/**/*.py
-!app/templates/
-!app/static/
-!tests/
-!tests/**/*.py
-**/.env*
-**/*.db*
-**/*.sqlite*
-**/__pycache__/
-**/.pytest_cache/
+!app/*.py
+!app/templates/*.html
+!app/static/*.css
+!app/static/*.js
+!app/static/*.svg
+!app/static/lucide-license.txt
+!tests/*.py
