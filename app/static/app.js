@@ -1,0 +1,116 @@
+"use strict";
+
+const editor = document.getElementById("secret");
+const closedPage = document.getElementById("closed");
+const form = document.querySelector("form");
+
+// Keep reload and Back from resubmitting the sensitive form body.
+if (closedPage) {
+    history.replaceState(null, "", closedPage.dataset.closedUrl);
+}
+
+function clearPage() {
+    // Remove both the live value and the original markup used by form resets.
+    for (const field of document.querySelectorAll('textarea, input[type="hidden"]')) {
+        field.value = "";
+        field.defaultValue = "";
+    }
+    if (closedPage) {
+        document.title = "Closed · One-Time Secret Share";
+        document.querySelector("h1").textContent = "Closed";
+        document.getElementById("content").replaceChildren();
+        closedPage.hidden = false;
+    }
+}
+
+window.addEventListener("pagehide", clearPage);
+window.addEventListener("pageshow", (event) => {
+    const historyVisit = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
+    if (!event.persisted && !historyVisit) return;
+
+    if (closedPage) {
+        clearPage();
+    } else if (event.persisted && form) {
+        // Get a fresh form token without replaying an earlier POST.
+        window.location.replace(form.action);
+    } else if (editor) {
+        editor.value = "";
+    }
+});
+
+document.getElementById("close")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    clearPage();
+    window.location.replace(event.currentTarget.href);
+});
+
+if (editor) {
+    const size = document.getElementById("size");
+    const error = document.getElementById("secret-error");
+    const max = Number(editor.dataset.maxBytes);
+    const encoder = new TextEncoder();
+
+    function validate(submitting) {
+        // A textarea's value uses LF, matching the server's newline normalization.
+        const bytes = encoder.encode(editor.value).length;
+        size.textContent = `${bytes.toLocaleString()} / ${max.toLocaleString()} bytes`;
+        let message = "";
+        if (bytes > max) {
+            message = `Shorten your secret to ${max.toLocaleString()} bytes or fewer.`;
+        } else if (editor.value.includes("\0")) {
+            message = "Remove null characters from your secret.";
+        } else if (submitting && !editor.value.trim()) {
+            message = "Enter a secret with at least one non-space character.";
+        }
+        if (error.textContent !== message) error.textContent = message;
+        editor.setAttribute("aria-invalid", String(Boolean(message)));
+        return !message;
+    }
+
+    editor.addEventListener("input", () => validate(false));
+    document.getElementById("expire").addEventListener("change", (event) => {
+        event.target.removeAttribute("aria-invalid");
+        document.getElementById("expiry-error").textContent = "";
+    });
+    form.addEventListener("submit", (event) => {
+        if (!validate(true)) {
+            event.preventDefault();
+            editor.focus();
+        }
+    });
+}
+
+form?.addEventListener("submit", (event) => {
+    if (!event.defaultPrevented) form.querySelector('button[type="submit"]').disabled = true;
+});
+
+const copyButton = document.querySelector("[data-copy]");
+if (copyButton) {
+    const field = document.getElementById(copyButton.dataset.copy);
+    const status = document.getElementById("copy-status");
+    copyButton.hidden = false;
+    copyButton.addEventListener("click", async () => {
+        status.textContent = "";
+        status.classList.remove("error");
+        try {
+            if (window.isSecureContext && navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(field.value);
+                status.textContent = "Copied";
+                return;
+            }
+        } catch {
+            // Permission denied or clipboard unavailable. Keep manual copy usable.
+        }
+        field.focus();
+        field.select();
+        status.classList.add("error");
+        status.textContent = "Couldn’t copy. Use your device’s Copy command on the selected text.";
+    });
+}
+
+const deadline = document.querySelector("time");
+if (deadline) {
+    deadline.textContent = new Date(deadline.dateTime).toLocaleString(undefined, {
+        dateStyle: "medium", timeStyle: "long",
+    });
+}
