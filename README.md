@@ -8,6 +8,7 @@
 Opening the link shows a confirmation screen. The message stays hidden until you choose <strong>Reveal secret</strong>.</p>
 
 <p>
+  <a href="docs/v2.md"><img src="https://img.shields.io/badge/Rust-v2_Preview-B74928?style=for-the-badge&amp;logo=rust&amp;logoColor=white" alt="Rust 2.0 preview"></a>
   <a href="Dockerfile"><img src="https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&amp;logo=python&amp;logoColor=white" alt="Python 3.11 in Docker"></a>
   <a href="app/main.py"><img src="https://img.shields.io/badge/Flask-3.1-006657?style=for-the-badge&amp;logo=flask&amp;logoColor=white" alt="Flask 3.1"></a>
   <a href="app/database.py"><img src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&amp;logo=sqlite&amp;logoColor=white" alt="SQLite"></a>
@@ -32,6 +33,18 @@ Opening the link shows a confirmation screen. The message stays hidden until you
 </div>
 
 ## Quick start
+
+### Rust 2.0 preview
+
+From a checkout of the `v2` branch, run one container with its own data volume.
+
+```sh
+docker compose -f compose.v2.yaml up --build --detach --wait
+```
+
+Open **[127.0.0.1:5050](http://127.0.0.1:5050)**. Stop with `docker compose -f compose.v2.yaml down`. To run the standalone executable, see [the Rust guide](docs/v2.md). Use sample messages during the preview. The two versions use separate databases.
+
+### Stable Python version
 
 **Run locally with Docker.** Start Docker Desktop or Docker Engine with the Compose plugin. You also need Git and a shell such as Bash, Zsh or WSL. Docker provides Python and SQLite.
 

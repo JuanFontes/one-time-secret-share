@@ -1,0 +1,9 @@
+**
+!Cargo.toml
+!Cargo.lock
+!src/*.rs
+!app/templates/*.html
+!app/static/*.css
+!app/static/*.js
+!app/static/*.svg
+!app/static/lucide-license.txt

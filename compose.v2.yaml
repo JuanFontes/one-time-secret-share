@@ -1,0 +1,22 @@
+name: secret-share-v2
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.v2
+    ports:
+      - "127.0.0.1:${V2_PORT:-5050}:${V2_PORT:-5050}"
+    environment:
+      PORT: ${V2_PORT:-5050}
+      PUBLIC_ORIGIN: ${V2_ORIGIN:-}
+    volumes:
+      - state:/data
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,nosuid,nodev,noexec
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+volumes:
+  state:

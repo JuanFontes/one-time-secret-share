@@ -215,3 +215,7 @@ __marimo__/
 
 # Browser test dependencies
 tests/browser/node_modules/
+
+# Local state of the standalone executable
+.secret-share/
+secret.key

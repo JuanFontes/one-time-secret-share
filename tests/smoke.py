@@ -1,8 +1,9 @@
-"""Exercise a disposable local Gunicorn service. Never point this at user data."""
+"""Exercise a disposable local service. Never point this at user data."""
 
 import os
 import re
 from concurrent.futures import ThreadPoolExecutor
+from html import unescape
 from http.client import HTTPConnection
 from secrets import token_hex
 from threading import Barrier
@@ -35,7 +36,8 @@ def exercise(pool):
     message = token_hex(16)
     status, page, _ = request("POST", "/", session, form_token=form, secret=message)
     assert status == 200 and message not in page
-    path = re.search(r"/secret/[a-zA-Z0-9_-]{43}", page)[0]
+    # MiniJinja escapes slashes in textareas. Browsers decode these on display.
+    path = re.search(r"/secret/[a-zA-Z0-9_-]{43}", unescape(page))[0]
     assert request("HEAD", path)[0] == 200
     status, preview, _ = request("GET", path)
     assert status == 200 and message not in preview

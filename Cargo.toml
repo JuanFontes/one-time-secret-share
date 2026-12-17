@@ -1,0 +1,28 @@
+[package]
+name = "secret-share"
+version = "2.0.0-alpha.1"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["form", "http1", "tokio"] }
+base64 = "0.22"
+clap = { version = "4", features = ["derive", "env"] }
+fernet = { version = "0.2.2", default-features = false, features = ["rustcrypto"] }
+getrandom = "0.4"
+hmac = "0.12"
+minijinja = "2"
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+sqlx = { version = "0.8", default-features = false, features = ["sqlite", "runtime-tokio"] }
+thiserror = "2"
+time = { version = "0.3", features = ["formatting"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "time", "net"] }
+url = "2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+strip = true
