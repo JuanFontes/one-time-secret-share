@@ -1,6 +1,6 @@
 {% macro icon(name) -%}
 <svg class="icon" width="20" height="20" aria-hidden="true" focusable="false">
-    <use href="{{ url_for('static', filename='icons.svg') }}#{{ name }}"></use>
+    <use href="/static/icons.svg#{{ name }}"></use>
 </svg>
 {%- endmacro %}
 
@@ -19,13 +19,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}{% endblock %} · One-Time Secret Share</title>
-    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='mark.svg') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-    <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+    <link rel="icon" type="image/svg+xml" href="/static/mark.svg">
+    <link rel="stylesheet" href="/static/styles.css">
+    <script defer src="/static/app.js"></script>
 </head>
 <body>
     <header class="brand">
-        <img src="{{ url_for('static', filename='mark.svg') }}" alt="" width="36" height="36">
+        <img src="/static/mark.svg" alt="" width="36" height="36">
         One-Time Secret Share
     </header>
     <main>
@@ -34,9 +34,9 @@
             {% block content %}{% endblock %}
         </div>
         {% if closed_message %}
-        <div id="closed" hidden data-closed-url="{{ url_for('closed') }}">
+        <div id="closed" hidden data-closed-url="/closed">
             <p>{{ closed_message }}</p>
-            <a class="action" href="{{ url_for('index') }}">Create a secret</a>
+            <a class="action" href="/">Create a secret</a>
         </div>
         {% endif %}
     </main>

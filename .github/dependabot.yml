@@ -1,10 +1,5 @@
 version: 2
 updates:
-  - package-ecosystem: "pip"
-    directory: "/"  # Location of your requirements.txt
-    schedule:
-      interval: "weekly"
-
   - package-ecosystem: "github-actions"
     directory: "/"  # GitHub Actions are in the root .github/workflows
     schedule:
@@ -12,5 +7,10 @@ updates:
 
   - package-ecosystem: "npm"
     directory: "/tests/browser"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "cargo"
+    directory: "/"
     schedule:
       interval: "weekly"

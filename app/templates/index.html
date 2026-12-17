@@ -2,12 +2,12 @@
 {% block title %}Share a secret{% endblock %}
 {% block content %}
 <p>Anyone with the link can reveal your secret once.</p>
-<form action="{{ url_for('index') }}" method="post" autocomplete="off">
+<form action="/" method="post" autocomplete="off">
     <input type="hidden" name="form_token" value="{{ form_token }}">
     <div class="field">
         <div class="label-row">
             <label for="secret">Secret</label>
-            <span class="hint" id="size">{{ "{:,}".format(max_bytes) }} bytes max</span>
+            <span class="hint" id="size">{{ max_bytes | thousands }} bytes max</span>
         </div>
         <textarea id="secret" name="secret" rows="6" required spellcheck="false"
             autocomplete="off" autocapitalize="off" autocorrect="off"
