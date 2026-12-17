@@ -107,8 +107,18 @@ Then open: [http://localhost:5000](http://localhost:5000)
 
 ## ✅ Running Tests
 
+Install the development dependencies and run tests from the repository root.
+
 ```bash
-pytest
+python -m pip install -r requirements-dev.txt
+python -m pytest
+```
+
+The Docker test target uses the same package layout without mounting the host checkout.
+
+```bash
+docker build --target test -t secret-share-test .
+docker run --rm --network none secret-share-test
 ```
 
 ---

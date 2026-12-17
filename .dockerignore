@@ -1,0 +1,15 @@
+# Only application sources and test inputs belong in the build context.
+*
+!requirements.txt
+!requirements-dev.txt
+!app/
+!app/**/*.py
+!app/templates/
+!app/static/
+!tests/
+!tests/**/*.py
+**/.env*
+**/*.db*
+**/*.sqlite*
+**/__pycache__/
+**/.pytest_cache/

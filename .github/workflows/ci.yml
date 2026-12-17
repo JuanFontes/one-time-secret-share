@@ -2,28 +2,27 @@ name: CI - One-Time Secret Share
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 8
     steps:
-      - name: 📥 Checkout code
-        uses: actions/checkout@v5
-
-      - name: 🐍 Set up Python (for Docker build context)
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          python-version: '3.11'
-
-      - name: 🐳 Set up Docker Compose
+          persist-credentials: false
+      - name: Build isolated test image
+        run: docker build --target test --tag secret-share-test .
+      - name: Run tests without host mounts
+        run: docker run --rm --network none secret-share-test
+      - name: Check runtime dependencies
         run: |
-          docker compose version
-
-      - name: 🧪 Run tests with Docker Compose
-        run: |
-          docker compose build
-          docker compose run --rm web python -m pytest ../tests
+          docker build --tag secret-share .
+          docker run --rm secret-share python -m pip check
+          docker run --rm secret-share python -c 'import importlib.util; assert importlib.util.find_spec("pytest") is None'
