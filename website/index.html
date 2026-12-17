@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101211">
+  <title>One secret. One link. One reveal. · One-Time Secret Share</title>
+  <meta name="description" content="Share a short message through a link that expires after one reveal. Preview the flow, then run your own copy locally with Docker Compose.">
+  <link rel="canonical" href="https://juanfontes.github.io/one-time-secret-share/">
+  <meta property="og:title" content="One secret. One link. One reveal.">
+  <meta property="og:site_name" content="One-Time Secret Share">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://juanfontes.github.io/one-time-secret-share/">
+  <meta property="og:description" content="See how a one-time link works. Run the open-source app on your own machine with Docker.">
+  <meta property="og:image" content="https://juanfontes.github.io/one-time-secret-share/images/create-screen.jpg">
+  <meta property="og:image:alt" content="One-Time Secret Share with a fictional locker code and a ten-minute timer">
+  <link rel="icon" href="images/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="site.js"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#content">Skip to content</a>
+  <header>
+    <nav class="wrap" aria-label="Primary">
+      <a class="brand" href="#top"><img width="25" height="25" src="images/mark.svg" alt="">One-Time Secret Share</a>
+      <a href="#tour">How it works</a>
+      <a href="#docker">Docker</a>
+      <a href="https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md">Docs</a>
+      <a href="https://github.com/JuanFontes/one-time-secret-share">GitHub <svg aria-hidden="true"><use href="images/icons.svg#arrow-up-right"/></svg></a>
+    </nav>
+  </header>
+  <main id="content" class="wrap">
+    <section class="hero split" aria-labelledby="intro">
+      <div>
+        <p class="label">Open source · Self-hosted</p>
+        <h1 id="intro">One secret.<br>One link.<br><em>One reveal.</em></h1>
+        <p class="lead">Keep the secret out of chat.<br>Send a link that expires after one reveal or when the timer runs out.</p>
+        <div class="actions">
+          <a class="primary" href="#docker">Run with Docker</a>
+          <a class="text-link" href="#tour">See how it works <svg aria-hidden="true"><use href="images/icons.svg#arrow-right"/></svg></a>
+        </div>
+      </div>
+      <div class="window" role="group" aria-label="Interactive example with a fictional locker code">
+        <div class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>Interactive example</div>
+        <div class="demo">
+          <div class="demo-meta">
+            <span><svg aria-hidden="true"><use href="images/icons.svg#lock-keyhole"/></svg> Locker code</span>
+            <span id="state">1 reveal left</span>
+          </div>
+          <div class="digits" aria-hidden="true"><span>•</span><span>•</span><span>•</span><span>•</span></div>
+          <p role="status" id="hint">Opening a link leaves the message hidden.</p>
+          <button hidden id="reveal" type="button">
+            <svg aria-hidden="true"><use href="images/icons.svg#eye"/></svg><span>Reveal example</span>
+          </button>
+          <noscript><a href="#tour">Follow the example below</a></noscript>
+        </div>
+      </div>
+    </section>
+    <ul class="stack" aria-label="Built with">
+      <li>Python</li><li>Flask</li><li>SQLite</li><li>Fernet encryption</li><li>Docker Compose</li>
+    </ul>
+    <section id="tour" class="split section" aria-labelledby="tour-title">
+      <div>
+        <p class="label">The walkthrough</p>
+        <h2 id="tour-title">Two tabs.<br>One chance to read.</h2>
+        <div class="steps">
+          <a href="images/create-screen.jpg" aria-current="step" data-alt="A sample message with a locker code, a ten-minute timer and Create link">
+            <span>01</span><div><h3>Set a timer.</h3><p>Choose a minute, ten minutes, an hour or a day. Send the link through a trusted channel.</p></div>
+          </a>
+          <a href="images/confirm-screen.jpg" data-alt="The One-time access confirmation shows a Reveal secret button without the message">
+            <span>02</span><div><h3>Open the link.</h3><p>A preview can load the confirmation page without using the link.</p></div>
+          </a>
+          <a href="images/reveal-screen.jpg" data-alt="The revealed locker code with Copy secret and Hide and close controls">
+            <span>03</span><div><h3>Reveal the message.</h3><p>The server deletes the stored message before responding. Copy what you need before leaving.</p></div>
+          </a>
+          <a href="images/used-screen.jpg" data-alt="Link unavailable after a second attempt to reveal the message">
+            <span>04</span><div><h3>Try the same link again.</h3><p>A second reveal shows “Link unavailable.” If two people try at once, only one can get the message.</p></div>
+          </a>
+        </div>
+        <p class="step-summary">Choose a minute, ten minutes, an hour or a day. Send the link through a trusted channel.</p>
+      </div>
+      <figure>
+        <a class="preview" href="images/create-screen.jpg">
+          <img id="screen" alt="A sample message with a locker code, a ten-minute timer and Create link" src="images/create-screen.jpg" width="612" height="607">
+        </a>
+        <figcaption><span aria-live="polite">01 / 04 · Set a timer.</span><a href="images/create-screen.jpg">Full size <svg aria-hidden="true"><use href="images/icons.svg#arrow-up-right"/></svg></a></figcaption>
+      </figure>
+    </section>
+    <section id="docker" class="split section" aria-labelledby="docker-title">
+      <div>
+        <p class="label">Local setup</p>
+        <h2 id="docker-title">Your machine.<br>Your key.</h2>
+        <p>Start Docker. Paste these commands into Bash, Zsh or WSL with Git installed. The first run creates a private key and starts both services.</p>
+        <a class="text-link" href="https://github.com/JuanFontes/one-time-secret-share#quick-start">Read the setup guide <svg aria-hidden="true"><use href="images/icons.svg#arrow-right"/></svg></a>
+      </div>
+      <div>
+        <div class="window shell">
+          <div class="bar">Shell<button type="button" id="copy" hidden><svg aria-hidden="true"><use href="images/icons.svg#copy"/></svg><span aria-live="polite">Copy</span></button></div>
+          <pre tabindex="0" aria-label="Docker startup commands"><code>git clone https://github.com/JuanFontes/one-time-secret-share.git
+cd one-time-secret-share
+./start.sh</code></pre>
+        </div>
+        <p class="small">Open <code>127.0.0.1:5000</code> on this computer. Stop with <code>docker compose down</code>. Keep <code>.env</code> for next time.</p>
+      </div>
+    </section>
+    <section class="split section" id="privacy" aria-labelledby="privacy-title">
+      <div>
+        <p class="label">Privacy</p>
+        <h2 id="privacy-title">What stays.<br>What disappears.</h2>
+        <a class="text-link" href="https://github.com/JuanFontes/one-time-secret-share#privacy-and-limits">Read the limits <svg aria-hidden="true"><use href="images/icons.svg#arrow-right"/></svg></a>
+      </div>
+      <div class="questions">
+        <details open><summary>Who can read the message?</summary><p>Anyone with the link can reveal it first. Fernet encrypts stored messages. The server handles plaintext when you create or reveal a link.</p></details>
+        <details><summary>Can I take a link back?</summary><p>Keep the sender tab open. Choose Revoke link and confirm before anyone reveals the message. Closing the tab leaves the link active.</p></details>
+        <details><summary>What happens after a reveal?</summary><p>Retrieval removes the database entry. A dropped connection can cost you the message. Copies in screenshots, clipboards or backups can still exist.</p></details>
+        <details><summary>Can I send a localhost link to a friend?</summary><p>Loopback links work on your computer only. To share across devices, configure a reachable HTTPS address using the <a href="https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md#optional-https-access">HTTPS guide</a>.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <span>One-Time Secret Share · <a href="https://github.com/JuanFontes">Juan Fontes</a></span>
+    <a href="https://github.com/JuanFontes/one-time-secret-share/blob/main/LICENSE">MIT license</a>
+    <a href="#top">Back to top ↑</a>
+  </footer>
+</body>
+</html>

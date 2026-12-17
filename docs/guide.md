@@ -127,3 +127,24 @@ The final command deletes only the test project's volume. Reserve that project n
 A sender tab with JavaScript enabled removes its copy and revoke controls when the timer expires. The database enforces expiration independently. During database contention, the cleanup watcher retries on its next one-minute cycle. A single cleanup run still reports lock errors to the caller.
 
 Use `docker compose ps` to check both services. The cleanup health check looks for a successful pass in the last 150 seconds. Its heartbeat lives in the container’s temporary filesystem.
+
+## Project website
+
+The [project page](https://juanfontes.github.io/one-time-secret-share/) is a static walkthrough. Its locker code is fictional. It has no message field or application backend. Only files under [website](../website/) are included in the Pages artifact.
+
+To preview it, run the following command from the repository root.
+
+```sh
+python3 -m http.server 51988 --bind 127.0.0.1 --directory website
+```
+
+Open [the preview](http://127.0.0.1:51988/). With Node.js 24 and Chrome installed, run the checks in a separate terminal.
+
+```sh
+npm ci --prefix tests/browser --ignore-scripts
+node --test tests/browser/pages.test.js
+```
+
+The [Pages workflow](../.github/workflows/pages.yml) checks screen widths from 320 to 1440 pixels, accessibility, the four screenshots, the interactive example and the Docker instructions. Pull requests run checks only. Successful runs on `main` can publish the site. When updating screenshots, use disposable local messages and exclude active links, keys and real data.
+
+The website serves [Inter](../website/fonts/inter-license.txt), [JetBrains Mono](../website/fonts/jetbrains-mono-license.txt) and [Lucide icons](../website/images/lucide-license.txt) locally.
