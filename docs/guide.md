@@ -20,7 +20,13 @@ By default, the project is named `secret-share-v2`. Its `secret-share-v2_state` 
 
 ## Run without Docker
 
+On macOS with Apple silicon or Linux ARM64 and x86_64, follow the [Homebrew instructions](../README.md#homebrew). The [tap formula](https://github.com/JuanFontes/homebrew-tap/blob/main/Formula/secret-share.rb) installs the standalone executable. Run `secret-share --version` to check the installed version. The example uses `$HOME/.secret-share` so the same database and key are available from any working directory.
+
+### Download a release
+
 Download the archive for your operating system and processor from [Releases](https://github.com/JuanFontes/one-time-secret-share/releases/latest). Compare its SHA-256 digest with the entry in `SHA256SUMS`. Use `shasum -a 256` on macOS, `sha256sum` on Linux or `Get-FileHash` in PowerShell. Extract the archive, open a terminal in the extracted directory and run `./secret-share` or `.\secret-share.exe` on Windows.
+
+### Build from source
 
 To build from source, use a current stable Rust toolchain and a C compiler for bundled SQLite. From the repository root, run the following commands.
 

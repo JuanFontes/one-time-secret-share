@@ -117,9 +117,11 @@ h3, summary { font-size: 1.09rem; line-height: 1.4; font-weight: 600; letter-spa
 figcaption, .small, footer { font-size: .875rem; color: var(--dim); }
 figcaption, .small { margin-top: 1rem; }
 .shell .bar { justify-content: space-between; padding-inline: 1.35rem; }
+#homebrew { margin-top: 1.75rem; scroll-margin-top: 2rem; }
+#homebrew a { color: var(--mint); text-decoration: underline; text-underline-offset: .2em; }
 .shell button { gap: .4rem; min-height: 2.75rem; }
 pre, code { font-family: var(--mono); color: var(--mint); }
-pre { white-space: pre-wrap; word-break: break-all; padding: 1.3rem; font-size: .85rem; line-height: 1.95; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1.3rem; font-size: .85rem; line-height: 1.95; }
 pre:focus-visible { outline-offset: -4px; }
 .small code { color: var(--fg); }
 summary { cursor: pointer; list-style: none; padding-block: 1.4rem; display: flex; align-items: center; gap: 1rem; justify-content: space-between; }

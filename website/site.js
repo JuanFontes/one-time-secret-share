@@ -35,22 +35,24 @@ steps.forEach((link, i) => link.addEventListener("click", event => {
         `0${i + 1} / 04 · ${link.querySelector("h3").textContent}`;
 }));
 
-const copy = document.querySelector("#copy");
-const commands = document.querySelector("pre code");
-copy.hidden = false;
-let reset;
-copy.addEventListener("click", async () => {
-    const label = copy.querySelector("span");
-    clearTimeout(reset);
-    try {
-        await navigator.clipboard.writeText(commands.textContent);
-        label.textContent = "Copied";
-    } catch {
-        const range = document.createRange();
-        range.selectNodeContents(commands);
-        window.getSelection().removeAllRanges();
-        window.getSelection().addRange(range);
-        label.textContent = "Selected · Copy manually";
-    }
-    reset = setTimeout(() => label.textContent = "Copy", 3500);
+document.querySelectorAll(".shell").forEach(shell => {
+    const copy = shell.querySelector("button");
+    const commands = shell.querySelector("pre code");
+    copy.hidden = false;
+    let reset;
+    copy.addEventListener("click", async () => {
+        const label = copy.querySelector("span");
+        clearTimeout(reset);
+        try {
+            await navigator.clipboard.writeText(commands.textContent);
+            label.textContent = "Copied";
+        } catch {
+            const range = document.createRange();
+            range.selectNodeContents(commands);
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(range);
+            label.textContent = "Copy manually";
+        }
+        reset = setTimeout(() => label.textContent = "Copy", 3500);
+    });
 });

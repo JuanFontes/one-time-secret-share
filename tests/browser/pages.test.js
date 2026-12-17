@@ -9,6 +9,7 @@ import { checkPage, openBrowser } from './checks.js';
 const site = 'http://127.0.0.1:51988/';
 const readme = await readFile(new URL('../../README.md', import.meta.url), 'utf8');
 const startup = readme.match(/```sh\n(git clone [\s\S]+?)\n```/)[1];
+const homebrew = 'brew install juanfontes/tap/secret-share\nsecret-share --data-dir "$HOME/.secret-share"';
 
 async function serveSite(t) {
     const root = new URL('../../website/', import.meta.url);
@@ -31,6 +32,7 @@ async function serveSite(t) {
 }
 
 test('project page works at desktop and phone sizes without a backend', { timeout: 30000 }, async t => {
+    assert.ok(readme.includes(homebrew), 'README needs the same Homebrew commands as the site');
     await serveSite(t);
     const browser = await openBrowser(t);
     const page = await browser.newPage();
@@ -83,12 +85,25 @@ test('project page works at desktop and phone sizes without a backend', { timeou
         }), expected);
         assert.equal(await page.locator('figcaption a').evaluate(a => a.href), expected);
     }
-    await page.getByRole('link', { name: 'Run with Docker' }).click();
-    assert.equal(page.url(), site + '#docker');
-    await page.locator('#copy').click();
-    assert.equal(await page.evaluate(() => window.copied), startup);
+    const installs = [
+        ['Run with Docker', '#docker', '#copy', startup],
+        ['Install with Homebrew', '#homebrew', '#copy-brew', homebrew],
+    ];
+    for (const [name, anchor, copy, commands] of installs) {
+        await page.getByRole('link', { name, exact: true }).click();
+        assert.equal(page.url(), site + anchor);
+        await page.locator(copy).click();
+        assert.equal(await page.evaluate(() => window.copied), commands);
+        assert.match(await page.locator(copy).innerText(), /Copied/);
+    }
+    await checkPage(page);
+    assert.equal(await page.locator('#homebrew a').getAttribute('href'),
+        'https://github.com/JuanFontes/homebrew-tap#one-time-secret-share');
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(); });
-    await page.locator('#copy').click();
-    assert.equal(await page.evaluate(() => getSelection().toString()), startup);
+    for (const [, , copy, commands] of installs) {
+        await page.locator(copy).click();
+        assert.equal(await page.evaluate(() => getSelection().toString()), commands);
+    }
+    await checkPage(page);
     assert.deepEqual(errors, []);
 });
