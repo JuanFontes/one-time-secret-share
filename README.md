@@ -22,6 +22,7 @@ Opening the link shows a confirmation screen. The message stays hidden until you
 
 <p>
   <a href="#quick-start">🚀 Run with Docker</a> ·
+  <a href="#homebrew">🍺 Homebrew</a> ·
   <a href="https://juanfontes.github.io/one-time-secret-share/">🌐 Website</a> ·
   <a href="#try-it-in-two-tabs">🔗 Try it</a> ·
   <a href="#tech-stack">🧰 Tech stack</a> ·
@@ -59,6 +60,19 @@ The [startup script](start.sh) builds the Rust server and waits for it to be rea
 
 > [!TIP]
 > **Port 5050 busy?** Run `PORT=5051 ./start.sh` and open [127.0.0.1:5051](http://127.0.0.1:5051).
+
+## Homebrew
+
+On **macOS with Apple silicon** or **Linux ARM64 and x86_64**, [JuanFontes/tap](https://github.com/JuanFontes/homebrew-tap#one-time-secret-share) installs the prebuilt Rust executable. [Homebrew](https://brew.sh/) adds the tap automatically.
+
+```sh
+brew install juanfontes/tap/secret-share
+secret-share --data-dir "$HOME/.secret-share"
+```
+
+Open **[127.0.0.1:5050](http://127.0.0.1:5050)**. Press Ctrl+C to stop. Run the second command again to reuse your database and key. This directory is separate from the Docker volume.
+
+Use `brew upgrade secret-share` to update or `brew uninstall secret-share` to remove the executable. Both commands leave your data directory in place. See [configuration and HTTPS](docs/guide.md#configuration) to change the port or share across devices.
 
 ## Try it in two tabs
 
