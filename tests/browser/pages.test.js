@@ -9,7 +9,11 @@ import { checkPage, openBrowser } from './checks.js';
 const site = 'http://127.0.0.1:51988/';
 const readme = await readFile(new URL('../../README.md', import.meta.url), 'utf8');
 const startup = readme.match(/```sh\n(git clone [\s\S]+?)\n```/)[1];
-const homebrew = 'brew install juanfontes/tap/secret-share\nsecret-share --data-dir "$HOME/.secret-share"';
+const brewInstall = 'brew install juanfontes/tap/secret-share';
+const brewStart = 'secret-share serve --port 5050 --data-dir "$HOME/.secret-share"';
+const releaseStart = './secret-share serve --port 5050';
+const windowsStart = '.\\secret-share.exe serve --port 5050';
+const sourceStart = './target/release/secret-share serve --port 5050';
 
 async function serveSite(t) {
     const root = new URL('../../website/', import.meta.url);
@@ -32,7 +36,9 @@ async function serveSite(t) {
 }
 
 test('project page works at desktop and phone sizes without a backend', { timeout: 30000 }, async t => {
-    assert.ok(readme.includes(homebrew), 'README needs the same Homebrew commands as the site');
+    for (const command of [brewInstall, brewStart, releaseStart, windowsStart, sourceStart]) {
+        assert.ok(readme.includes(`\n${command}\n`), `Missing README command: ${command}`);
+    }
     await serveSite(t);
     const browser = await openBrowser(t);
     const page = await browser.newPage();
@@ -58,6 +64,7 @@ test('project page works at desktop and phone sizes without a backend', { timeou
     assert.equal(await page.locator('h1').count(), 1);
     assert.match(await page.locator('.stack').innerText(), /Rust/);
     assert.equal(await page.locator('#docker .small code').first().innerText(), '127.0.0.1:5050');
+    assert.ok((await page.locator('#terminal').textContent()).includes(windowsStart));
     assert.deepEqual(await page.evaluate(() => Array.from(document.links)
         .filter(a => a.hash && a.href.startsWith(location.origin) && !document.querySelector(a.hash))
         .map(a => a.hash)), []);
@@ -87,7 +94,9 @@ test('project page works at desktop and phone sizes without a backend', { timeou
     }
     const installs = [
         ['Run with Docker', '#docker', '#copy', startup],
-        ['Install with Homebrew', '#homebrew', '#copy-brew', homebrew],
+        ['Install with Homebrew', '#homebrew', '#copy-brew', `${brewInstall}\n${brewStart}`],
+        ['Terminal', '#terminal', '#copy-release', releaseStart],
+        ['Build from source', '#source', '#copy-source', sourceStart],
     ];
     for (const [name, anchor, copy, commands] of installs) {
         await page.getByRole('link', { name, exact: true }).click();

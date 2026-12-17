@@ -117,13 +117,14 @@ h3, summary { font-size: 1.09rem; line-height: 1.4; font-weight: 600; letter-spa
 figcaption, .small, footer { font-size: .875rem; color: var(--dim); }
 figcaption, .small { margin-top: 1rem; }
 .shell .bar { justify-content: space-between; padding-inline: 1.35rem; }
-#homebrew { margin-top: 1.75rem; scroll-margin-top: 2rem; }
-#homebrew a { color: var(--mint); text-decoration: underline; text-underline-offset: .2em; }
+#homebrew, #source { margin-top: 1.75rem; scroll-margin-top: 2rem; }
+.small a { color: var(--mint); text-decoration: underline; text-underline-offset: .2em; }
+#terminal .text-link + .text-link { margin-top: 0; }
 .shell button { gap: .4rem; min-height: 2.75rem; }
 pre, code { font-family: var(--mono); color: var(--mint); }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1.3rem; font-size: .85rem; line-height: 1.95; }
 pre:focus-visible { outline-offset: -4px; }
-.small code { color: var(--fg); }
+.small code { color: var(--fg); overflow-wrap: anywhere; }
 summary { cursor: pointer; list-style: none; padding-block: 1.4rem; display: flex; align-items: center; gap: 1rem; justify-content: space-between; }
 summary::-webkit-details-marker { display: none; }
 summary::after { content: '+'; color: var(--mint); font: 1.4rem var(--mono); }
@@ -161,8 +162,11 @@ footer { min-height: 6rem; }
   .demo-meta, .bar { font-size: .76rem; }
   .section { padding-block: 3.2rem; gap: 1.5rem; }
 }
+@media (max-width: 480px) {
+  nav { font-size: .84rem; gap: .2rem .35rem; justify-content: space-between; }
+  nav svg { display: none; }
+}
 @media (max-width: 400px) {
-  nav { font-size: .84rem; gap: .2rem 1rem; }
   .bar { justify-content: flex-end; padding-right: 1.1rem; }
   .primary { padding: .8rem 1rem; }
   .actions { column-gap: 1rem; }
