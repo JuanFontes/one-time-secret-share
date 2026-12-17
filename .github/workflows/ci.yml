@@ -12,6 +12,7 @@ on:
   pull_request:
     branches: [main]
     paths-ignore: *docs
+  workflow_dispatch:
 
 concurrency:
   group: app-${{ github.event.pull_request.number || github.ref }}
@@ -21,39 +22,87 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  native:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Install isolated browser checks
-        run: npm ci --prefix tests/browser --ignore-scripts --no-audit --no-fund
-      - name: Build isolated test image
-        run: docker build --target test --tag secret-share-test .
-      - name: Run tests without host mounts
-        run: docker run --rm --network none secret-share-test
-      - name: Check runtime dependencies
+      - name: Check Rust formatting, lints and behavior
         run: |
-          docker build --tag secret-share .
-          docker run --rm secret-share python -m pip check
-          docker run --rm secret-share python -c 'import importlib.util; assert importlib.util.find_spec("pytest") is None'
-      - name: Check concurrent delivery, browser history and accessibility
-        env:
-          PORT: 51986
+          rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt
+          cargo +1.100.1 fmt --check
+          cargo +1.100.1 clippy --locked --all-targets -- -D warnings
+          cargo +1.100.1 test --locked
+          cargo +1.100.1 build --locked
+      - name: Test HTTP delivery, persistence and key rotation
+        run: node --test tests/http.test.mjs
+
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      PORT: '51986'
+    steps:
+      - *checkout
+      - *node
+      - name: Check the documented startup, concurrent readers and browser flows
         run: |
+          npm ci --prefix tests/browser --ignore-scripts --no-audit --no-fund
           trap 'docker compose down --volumes' EXIT
           ./start.sh
-          test "$(stat -c '%a' .env)" = 600
-          python3 tests/smoke.py
+          node tests/smoke.mjs
           npm --prefix tests/browser run test:app
-          docker compose logs web > "$RUNNER_TEMP/access.log"
-          if grep -q '/secret/' "$RUNNER_TEMP/access.log"; then
-            echo 'An access log contains a secret path'
+          docker compose logs web > "$RUNNER_TEMP/service.log"
+          if grep -q '/secret/' "$RUNNER_TEMP/service.log"; then
+            echo 'The service logged a secret path'
             exit 1
           fi
+          docker compose cp web:/usr/local/bin/secret-share ./secret-share
+          ./secret-share --version
+          SECRET_SHARE_BINARY=./secret-share node --test tests/http.test.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-x86_64
+          path: secret-share
+          if-no-files-found: error
+          retention-days: 7
+
+  standalone:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            name: macos-arm64
+            binary: secret-share
+          - os: windows-2025
+            name: windows-x86_64
+            binary: secret-share.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *node
+      - name: Build and test the standalone executable
+        shell: bash
+        env:
+          SECRET_SHARE_BINARY: target/release/${{ matrix.binary }}
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          cargo +1.100.1 build --release --locked
+          "$SECRET_SHARE_BINARY" --version
+          node --test tests/http.test.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.name }}
+          path: target/release/${{ matrix.binary }}
+          if-no-files-found: error
+          retention-days: 7

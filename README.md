@@ -8,10 +8,9 @@
 Opening the link shows a confirmation screen. The message stays hidden until you choose <strong>Reveal secret</strong>.</p>
 
 <p>
-  <a href="docs/v2.md"><img src="https://img.shields.io/badge/Rust-v2_Preview-B74928?style=for-the-badge&amp;logo=rust&amp;logoColor=white" alt="Rust 2.0 preview"></a>
-  <a href="Dockerfile"><img src="https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&amp;logo=python&amp;logoColor=white" alt="Python 3.11 in Docker"></a>
-  <a href="app/main.py"><img src="https://img.shields.io/badge/Flask-3.1-006657?style=for-the-badge&amp;logo=flask&amp;logoColor=white" alt="Flask 3.1"></a>
-  <a href="app/database.py"><img src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&amp;logo=sqlite&amp;logoColor=white" alt="SQLite"></a>
+  <a href="https://github.com/JuanFontes/one-time-secret-share/releases"><img src="https://img.shields.io/badge/Version-2.0-006657?style=for-the-badge" alt="Version 2.0"></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-Axum-B74928?style=for-the-badge&amp;logo=rust&amp;logoColor=white" alt="Rust and Axum"></a>
+  <a href="src/store.rs"><img src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&amp;logo=sqlite&amp;logoColor=white" alt="SQLite"></a>
   <a href="docker-compose.yml"><img src="https://img.shields.io/badge/Docker-Compose-1769C2?style=for-the-badge&amp;logo=docker&amp;logoColor=white" alt="Docker Compose"></a>
 </p>
 
@@ -34,23 +33,7 @@ Opening the link shows a confirmation screen. The message stays hidden until you
 
 ## Quick start
 
-### Rust 2.0 preview
-
-From a checkout of the `v2` branch, run one container with its own data volume.
-
-```sh
-docker compose -f compose.v2.yaml up --build --detach --wait
-```
-
-Open **[127.0.0.1:5050](http://127.0.0.1:5050)**. Stop with `docker compose -f compose.v2.yaml down`. To run the standalone executable, see [the Rust guide](docs/v2.md). Use sample messages during the preview. The two versions use separate databases.
-
-### Stable Python version
-
-**Run locally with Docker.** Start Docker Desktop or Docker Engine with the Compose plugin. You also need Git and a shell such as Bash, Zsh or WSL. Docker provides Python and SQLite.
-
-### First-time setup
-
-Copy this block into a terminal.
+**Version 2.0 runs in one container.** Start Docker Desktop or Docker Engine with the Compose plugin. With Git installed, run these commands in Bash, Zsh or WSL.
 
 ```sh
 git clone https://github.com/JuanFontes/one-time-secret-share.git
@@ -58,35 +41,24 @@ cd one-time-secret-share
 ./start.sh
 ```
 
-**Open [http://127.0.0.1:5000](http://127.0.0.1:5000)** when the terminal prints the address. You should see **Share a secret**. [Try your first link in two tabs](#try-it-in-two-tabs).
+Open **[http://127.0.0.1:5050](http://127.0.0.1:5050)** on this computer and [try a link in two tabs](#try-it-in-two-tabs). To share across devices, [set up HTTPS](docs/guide.md#optional-https-access).
 
-The [startup script](start.sh) generates a private `.env` key on the first run, builds the images and waits for the web and cleanup services. It reuses your key on later runs. If you have pending messages from an older version, [read the upgrade guide](docs/guide.md#upgrading-an-existing-installation) before starting.
+The [startup script](start.sh) builds the Rust server and waits for it to be ready. On first start, the server generates an encryption key in the same Docker volume as the database. No `.env` file is required.
 
-### Start the app
+**Prefer a single executable?** [Download a release](https://github.com/JuanFontes/one-time-secret-share/releases/latest) or [build it yourself](docs/guide.md#run-without-docker). The executable includes the entire web interface.
 
-Already cloned the project? Run these commands from the project directory as needed.
+**Coming from v1?** The Python version lives on [`legacy/v1`](https://github.com/JuanFontes/one-time-secret-share/tree/legacy/v1) and at [`v1.0.0`](https://github.com/JuanFontes/one-time-secret-share/tree/v1.0.0). Version 2.0 starts with a separate volume. [Plan the switch](docs/guide.md#upgrading-an-existing-installation) if you have pending links.
 
 | I want to… | Command |
 | --- | --- |
 | Start or rebuild the app | `./start.sh` |
-| Start with an existing key using Compose directly | `docker compose up --build --detach --wait` |
-| Check both services | `docker compose ps` |
-| Read recent logs | `docker compose logs --tail 50 web cleanup` |
+| Start directly with Compose | `docker compose up --build --detach --wait` |
+| Check the web service | `docker compose ps` |
+| Read recent logs | `docker compose logs --tail 50 web` |
 | Stop and keep my messages | `docker compose down` |
 
 > [!TIP]
-> **Port 5000 busy?** Run `PORT=5050 ./start.sh` and open [127.0.0.1:5050](http://127.0.0.1:5050). To keep this setting, add `PORT=5050` to the generated `.env` file.
-
-<details>
-<summary>Troubleshooting and other ways to run</summary>
-
-- **Docker is unavailable** — Start Docker and check `docker compose version`. Use a recent Compose plugin that supports `--wait` and `--wait-timeout`.
-- **Missing key** — The script never overwrites an existing `.env`. Restore your original `SECRET_KEY` for pending links. On a fresh install with an empty template, move the template aside and run `./start.sh` again.
-- **Keeping messages** — Protect both `.env` and the database volume. Running `docker compose down --volumes` deletes the database. Losing the key makes pending messages unreadable.
-- **Another device** — Loopback links only work on this computer. Read about [HTTPS access](docs/guide.md#optional-https-access) before sharing across devices.
-- **Without Docker** — See the [Python development setup](docs/guide.md#development-and-verification).
-
-</details>
+> **Port 5050 busy?** Run `PORT=5051 ./start.sh` and open [127.0.0.1:5051](http://127.0.0.1:5051).
 
 ## Try it in two tabs
 
@@ -103,28 +75,25 @@ Already cloned the project? Run these commands from the project directory as nee
 
 | Technology | What it does here |
 | --- | --- |
-| [Python and Flask](app/main.py) | Handle creation, expiration choices, confirmation, retrieval and revocation. |
-| [Jinja and HTML](app/templates/) | Render forms and confirmation pages on the server. The core flow works without JavaScript. |
-| [CSS, JavaScript and Lucide](app/static/) | Provide responsive layouts, local icons, a byte counter, copy buttons and local expiration times. No frontend build is required. |
-| [cryptography](requirements.txt) | Fernet encrypts messages before storage. MultiFernet lets older keys decrypt pending messages during rotation. |
-| [SQLite](app/database.py) | Stores encrypted messages and token hashes. If two readers try at once, a write transaction ensures only one can retrieve the message. |
-| [itsdangerous](app/main.py) | Signs time-limited form tokens tied to the browser session and the requested action. |
-| [python-dotenv](.env.example) | Loads settings from a local `.env` when running Flask directly. |
-| [Gunicorn](Dockerfile) and [Docker Compose](docker-compose.yml) | Run four web workers and a separate cleanup process against one database. |
-| [pytest](tests/) and [GitHub Actions](.github/workflows/ci.yml) | Check storage, routes and templates. CI also races two readers against the same link on a running instance. |
+| [Rust, Axum and Tokio](src/main.rs) | Serve [HTTP requests](src/web.rs) and clean up expired records in one process. |
+| [MiniJinja](src/views.rs) | Renders [HTML templates](app/templates/) on the server. The executable embeds the templates and [static assets](app/static/). |
+| [SQLite and SQLx](src/store.rs) | Store encrypted messages and token hashes. If two readers try at once, a write transaction lets only one retrieve the message. |
+| [Fernet](src/config.rs) | Encrypts messages before storage and supports [key rotation](docs/guide.md#key-rotation). |
+| [HMAC-SHA256](src/auth.rs) | Signs time-limited forms tied to the browser session and the requested action. |
+| [Docker Compose](docker-compose.yml) | Builds the [image](Dockerfile) and runs one service with persistent storage. |
 
 ## Privacy and limits
 
 > [!IMPORTANT]
 > **Anyone with the link can reveal the message.** Share it through a trusted channel.
-> The server sees the plaintext during creation and retrieval. Anyone with both the encryption key and the database can decrypt stored messages.
+> The server sees the plaintext during creation and retrieval. Anyone with the default data volume has both the database and the key needed to decrypt stored messages.
 
 | Question | What to expect |
 | --- | --- |
 | Can a chat preview use my link? | Ordinary `GET` and `HEAD` requests leave it intact. A client that submits the reveal form can consume it. |
 | How much text fits? | Up to **16,384 UTF-8 bytes**. The app normalizes line endings to LF, preserves surrounding whitespace and rejects blank messages and null characters. |
 | What if the connection drops? | A decryption or commit failure rolls back deletion. If the connection drops after the commit, you may need a new link even if you never saw the text. |
-| When does expired data disappear? | Expiration blocks retrieval immediately. The cleanup service checks once a minute and deletes expired rows in batches. Downtime, database contention and backups can extend retention. |
+| When does expired data disappear? | Expiration blocks retrieval immediately. The server checks once a minute and deletes expired rows in batches. Downtime, database contention and backups can extend retention. |
 | What stays on my device? | Responses use `no-store`. The script clears sensitive fields on exit and replaces result and reveal history entries. Copies can remain in clipboards, screenshots, extensions and backups. |
 | Do I need JavaScript? | Cookies are required for signed forms. With JavaScript off, you can still create, reveal and revoke links. Copy text manually. The extra browser history protections require JavaScript. |
 

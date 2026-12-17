@@ -1,150 +1,144 @@
 # Configuration and development
 
-[Back to the README](../README.md) · [Local setup](../README.md#quick-start) · [Configuration](#configuration) · [HTTPS](#optional-https-access) · [Key rotation](#key-rotation) · [Upgrades](#upgrading-an-existing-installation) · [Development](#development-and-verification)
+[Docker quick start](../README.md#quick-start) · [Standalone executable](#run-without-docker) · [Configuration](#configuration) · [HTTPS](#optional-https-access) · [Key rotation](#key-rotation) · [Upgrades](#upgrading-an-existing-installation) · [Development](#development-and-verification)
+
+## Run with Docker
+
+From the repository root, run `./start.sh` or use Compose directly.
+
+```sh
+docker compose up --build --detach --wait
+```
+
+Open [127.0.0.1:5050](http://127.0.0.1:5050). The [Compose project](../docker-compose.yml) runs one service, `web`, as UID 10001. The Rust server handles requests and removes expired records once a minute in batches of up to 256. An expired message is unavailable even if cleanup has yet to run.
+
+By default, the project is named `secret-share-v2`. Its `secret-share-v2_state` volume mounts at `/data` and holds both `secrets.db` and the generated `secret.key`. Anyone who can read that volume can decrypt pending messages. Protect backups just as carefully.
+
+- `docker compose ps` shows the health status. Check `docker compose logs --tail 50 web` for startup or cleanup errors.
+- `docker compose down` stops the service and preserves the volume. Adding `--volumes` deletes the database and the key.
+- Reuse the same project name on restart. Changing it selects a different volume.
+
+## Run without Docker
+
+Download the archive for your operating system and processor from [Releases](https://github.com/JuanFontes/one-time-secret-share/releases/latest). Compare its SHA-256 digest with the entry in `SHA256SUMS`. Use `shasum -a 256` on macOS, `sha256sum` on Linux or `Get-FileHash` in PowerShell. Extract the archive, open a terminal in the extracted directory and run `./secret-share` or `.\secret-share.exe` on Windows.
+
+To build from source, use a current stable Rust toolchain and a C compiler for bundled SQLite. From the repository root, run the following commands.
+
+```sh
+cargo build --release --locked
+./target/release/secret-share
+```
+
+Open [127.0.0.1:5050](http://127.0.0.1:5050). Stop with Ctrl+C. The executable includes the templates, CSS, JavaScript and icons. You can run it outside the checkout.
+
+The default data directory is `.secret-share` under the **working directory**. Use a fixed absolute `--data-dir` when moving or updating the executable. On Unix, keep the directory private (0700) and its key file private (0600). On Windows, choose a location in your private user profile and restrict access with Windows file permissions. The server refuses to generate a new key alongside an existing database. If the key is missing, restore the original key.
+
+To try another port, run the server in one terminal and check it from another.
+
+```sh
+./target/release/secret-share serve --port 5051 --data-dir "$PWD/.secret-share"
+```
+
+```sh
+./target/release/secret-share check --port 5051
+```
+
+The `check` command sends a local `GET /healthz` request. It checks that the server can open the database and query the secrets table. It never reads a message. Use the same port and origin as the server.
 
 ## Configuration
 
-Use environment variables or a local `.env`. See [.env.example](../.env.example). Never commit a real key.
+Compose accepts shell variables or an optional [`.env` file](../.env.example). For example, `PORT=5051 ./start.sh` runs on [127.0.0.1:5051](http://127.0.0.1:5051). The standalone executable reads environment variables and command-line options directly. It does not load `.env`.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `SECRET_KEY` | Required | A persistent URL-safe base64 Fernet key encoding 32 random bytes. Use the same key for every process. |
-| `PREVIOUS_SECRET_KEYS` | Empty | Comma-separated previous Fernet keys for decryption during rotation. |
-| `PUBLIC_ORIGIN` | Local only | Canonical HTTPS origin such as `https://share.example.com`. Use a DNS name or IPv4 host, optional port and no path. HTTP is allowed for localhost and 127.0.0.1. |
-| `TRUST_PROXY` | `0` | Set to `1` only behind one trusted proxy that controls the client IP header. |
-| `CREATIONS_PER_MINUTE` | `20` | Per-address creation attempts with valid form tokens, including validation failures. |
-| `GLOBAL_CREATIONS_PER_MINUTE` | `120` | Shared limit for creation attempts that pass input validation. |
-| `PORT` | `5000` | Compose host port bound to 127.0.0.1. |
-| `DATABASE_PATH` | `instance/secrets.db` locally | Override for non-Compose runs. Containers use `/data/secrets.db` in the shared volume. |
+| Variable | Standalone option | Default | Effect |
+| --- | --- | --- | --- |
+| `PORT` | `--port` | `5050` | HTTP port. Compose publishes it on 127.0.0.1 only. |
+| `PUBLIC_ORIGIN` | `--origin` | Local only | Canonical HTTPS address for generated links and host validation. |
+| `CREATIONS_PER_MINUTE` | `--creations-per-minute` | `20` | Creation attempts per peer IP with a valid form signature, including invalid input. |
+| `GLOBAL_CREATIONS_PER_MINUTE` | `--global-creations-per-minute` | `120` | Creation attempts across all peers that pass input validation. |
 
-The application also limits signed reveal attempts to 60 per address per minute. Counters use fixed windows shared by the workers. Clients behind a shared address share a limit. Creation and reveal forms expire after 30 minutes. Reopen the corresponding page to start a new form. A revocation form lasts up to one day and only matters while the link is still active.
+The standalone server also accepts `--bind` (default `127.0.0.1`) and `--data-dir` (environment variable `SECRET_SHARE_DATA_DIR`, default `.secret-share`). Run `./target/release/secret-share --help` to see all options.
+
+The server limits signed reveal attempts to 60 per peer IP per minute. Clients sharing an address share a limit. Creation and reveal forms expire after 30 minutes. Reopen the original page to get a new form. The sender can revoke an unused link from the **Link ready** page until it expires, at most one day after creation.
 
 ## Optional HTTPS access
 
-The default Compose setup is local. To make links reachable from other devices, plan for the following controls. Setting `PUBLIC_ORIGIN` alone does not expose the service.
+Loopback links only work on the same computer. To share across devices, put a TLS reverse proxy in front of the private HTTP service. Set the public origin before creating links.
 
-1. Put a TLS reverse proxy in front of the loopback port. Set `PUBLIC_ORIGIN` to the externally visible HTTPS origin. Forward the original Host header. Redirect HTTP to HTTPS at the proxy. HTTPS mode sets secure cookies and sends HSTS for one year.
-2. Keep the backend private. If `TRUST_PROXY=1`, have the trusted proxy set the rightmost `X-Forwarded-For` entry to the actual client IP. Never accept forwarded identity directly from the public internet.
-3. Disable logging of paths, referers, request bodies and form data in proxies, traces and analytics. The included Gunicorn access log only records method, response status and duration in microseconds. Do not use the Flask development server publicly.
-4. Set edge request limits and a volume quota. Allow the encoded form body up to 100,352 bytes. Monitor disk space, cleanup service status, 429s, 503s and latency. `GET /healthz` checks database accessibility without opening a secret.
-5. Keep SQLite on a local filesystem with reliable locking. Compose runs four Gunicorn workers and one cleanup service on the same host. Do not make independent database copies for serving traffic.
+```sh
+PUBLIC_ORIGIN=https://share.example.com ./start.sh
+```
+
+Replace the example with your canonical HTTPS origin, including a nonstandard port if needed. Omit paths, credentials, queries and fragments. This setting alone creates no public endpoint.
+
+1. Forward the original `Host` header, including any nonstandard port. In this mode the server accepts only the configured host, sets secure cookies and sends HSTS for one year. Open the app through the HTTPS address.
+2. Keep link paths, referrers, cookies and form bodies out of proxy logs, traces and analytics. Anyone with an active link can reveal the message.
+3. Apply per-client limits at the proxy. The server uses the direct peer IP and ignores forwarded IP headers, so requests from the same proxy share one limit. Allow encoded form bodies up to 100,352 bytes.
+4. Keep SQLite on a local filesystem with reliable locking. Monitor disk space, health checks, cleanup errors and HTTP 429 or 503 responses.
 
 ## Key rotation
 
-Keep the key outside the database. Losing it can make pending messages unreadable. To rotate it, stop writes, move the old key to `PREVIOUS_SECRET_KEYS`, set a new `SECRET_KEY` and restart all services together. Existing form signatures and sessions will expire. New messages use the new key. Keep the old key for at least the longest remaining link lifetime, up to 24 hours after the last old-key write. Account for any backups before retiring keys.
+By default the server generates and reuses a Fernet key. The supplied Compose configuration does not forward `SECRET_KEY` or `PREVIOUS_SECRET_KEYS` from the host or `.env`.
+
+For a standalone server using externally managed keys, `SECRET_KEY` takes precedence over `secret.key` and leaves the file unchanged. Supply the same key on every start. Use a URL-safe base64 encoding of 32 random bytes. Never commit keys, databases or backups.
+
+To rotate an externally managed key, stop writes, add the old key to the comma-separated `PREVIOUS_SECRET_KEYS` and set a new `SECRET_KEY` before restarting. New links use the new key. Existing sessions and signed forms become invalid, including sender revocation forms. Recipients can reopen active links. Keep the old key for at least the longest remaining link lifetime, up to 24 hours after the last write with that key. Account for backups before retiring old keys.
 
 ## Upgrading an existing installation
 
-Only follow these steps if you have existing messages to preserve.
+The Python version is preserved on [`legacy/v1`](https://github.com/JuanFontes/one-time-secret-share/tree/legacy/v1) and at [`v1.0.0`](https://github.com/JuanFontes/one-time-secret-share/tree/v1.0.0). Version 2.0 uses a separate Docker project and volume. It does not import v1 messages or reuse the v1 key automatically.
 
-The old Compose configuration stored the database under `app/secrets.db`. Some local runs stored it in the repository root. The new configuration uses a separate volume. **Do not start with an empty volume if you need pending links.**
+1. Keep the v1 deployment, volume and key intact. Stop creating v1 links and leave the original address available until outstanding links are used, revoked or expired. Allow up to 24 hours after the last creation.
+2. Start v2 in a separate checkout with its own volume. Test a disposable message using the [two-tab walkthrough](../README.md#try-it-in-two-tabs).
+3. Once no v1 links remain, stop v1. Configure the [public origin](#optional-https-access) if needed, direct traffic to v2 and verify the final address before sharing new links.
 
-1. Preserve the original Fernet key outside the checkout before updating. The previously tracked `.env` is now ignored. An old deployment that used random per-process keys cannot recover messages without those keys.
-2. Stop all old writers. Make a protected SQLite backup and keep the original for rollback. The example below assumes the old database is at `app/secrets.db`. Run it from the repository root with a new backup filename.
-
-```sh
-umask 077
-python3 -c 'import sqlite3; src=sqlite3.connect("file:app/secrets.db?mode=ro", uri=True); src.backup(sqlite3.connect("migration.sqlite3"))'
-```
-
-3. After updating, configure the original key and build the new image. Import into a **new** volume before the first startup. The command below refuses to overwrite a database.
-
-```sh
-docker compose build web
-docker compose run --rm --no-deps -T web python -c 'import shutil,sys; shutil.copyfileobj(sys.stdin.buffer,open("/data/secrets.db","xb"))' < migration.sqlite3
-docker compose up --detach --wait
-```
-
-The first startup converts legacy UUIDs to hashes and UTC timestamps to Unix seconds inside one transaction. Old links still use the original UUID and require explicit confirmation. If migration fails, inspect the backup before retrying. Local Python users can set `DATABASE_PATH` to a protected copy of the old file instead. Secure or remove migration copies according to your retention policy. Do not restore an older backup into live traffic without considering that previously consumed links could become available again.
+Cookies and signed forms do not transfer between versions. **Never serve two writable copies of the same database.** A link could be redeemed once in each copy. Restoring an older backup can also make consumed or revoked links available again.
 
 ## Development and verification
 
-Use Python 3.11 or later and run commands from the repository root. If you already have a valid `.env`, skip key generation. Otherwise run the following command once. It refuses to overwrite an existing file.
-
-```sh
-python3 - <<'PY'
-import base64
-import os
-import secrets
-
-os.umask(0o077)
-key = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("ascii")
-with open(".env", "x") as config:
-    config.write(f"SECRET_KEY={key}\n")
-PY
-```
-
-Create a virtual environment and start Flask.
-
-```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements-dev.txt
-python -m app.main
-```
-
-Open [localhost:5000](http://localhost:5000). This server uses port 5000 regardless of the Compose `PORT` setting. By default, Python and Compose use separate databases.
-
-To delete expired records automatically, activate the same virtual environment in a second terminal and start the cleanup process.
-
-```sh
-. .venv/bin/activate
-python -m flask --app app.main cleanup --watch
-```
-
-Alternatively, schedule `python -m flask --app app.main cleanup` once per minute against the same database.
+Run commands from the repository root. Rebuild after changing [templates](../app/templates/) or [assets](../app/static/) because the executable embeds them. Use `cargo run --locked` to build and start a development instance.
 
 ### Verification
 
-Pick the tests that cover your changes. For example, run the storage tests after changing expiration rules.
+Choose checks that cover your changes. [CI](../.github/workflows/ci.yml) runs Rust checks and exercises the server over HTTP.
 
 ```sh
-python -m pytest -q tests/test_core.py -k expiration
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
 ```
 
-The other modules cover [routes](../tests/test_routes.py) and [rendered pages](../tests/test_ui.py). To run all three modules inside an isolated container, use the Docker test stage.
+The [HTTP tests](../tests/http.test.mjs) need Node.js 24 and a debug build. They use temporary databases and ephemeral loopback ports.
 
 ```sh
-docker build --target test -t secret-share-test .
-docker run --rm --network none secret-share-test
+cargo build --locked
+node --test tests/http.test.mjs
 ```
-
-The tests use temporary databases and synthetic keys. [CI](../.github/workflows/ci.yml) also starts a disposable Compose instance and runs [a smoke test](../tests/smoke.py) on its local port. The check creates ten messages and races two readers for each after GET and HEAD previews. Each pair must produce exactly one successful reveal. Use a fresh instance with default limits for this check.
 
 ### Browser checks
 
-The browser tests use Node.js 24, Google Chrome and a disposable local instance. Use a separate Compose project and an unused port. The following commands assume the project key is already configured and `PUBLIC_ORIGIN` is unset.
+Use Node.js 24, Google Chrome and a disposable Compose project. Reserve the name `secret-share-check` and port 51986 for these tests. Use the default rate limits. The final command deletes the test volume.
 
 ```sh
 npm ci --prefix tests/browser --ignore-scripts
-PORT=51986 docker compose -p secret-share-check up --build --detach --wait
+PORT=51986 PUBLIC_ORIGIN= docker compose -p secret-share-check up --build --detach --wait
+PORT=51986 node tests/smoke.mjs
 PORT=51986 npm --prefix tests/browser run test:app
 PORT=51986 docker compose -p secret-share-check down --volumes
 ```
 
-The final command deletes only the test project's volume. Reserve that project name for disposable data. The checks exercise narrow layouts, canceled submissions, link expiry, clipboard denial, browser history and single retrieval across two browser sessions. They also run automated axe checks on the main screens. Manual keyboard and screen reader checks still matter.
-
-A sender tab with JavaScript enabled removes its copy and revoke controls when the timer expires. The database enforces expiration independently. During database contention, the cleanup watcher retries on its next one-minute cycle. A single cleanup run still reports lock errors to the caller.
-
-Use `docker compose ps` to check both services. The cleanup health check looks for a successful pass in the last 150 seconds. Its heartbeat lives in the container’s temporary filesystem.
+The [smoke test](../tests/smoke.mjs) races two readers for each of ten messages after GET and HEAD previews. Each pair must produce exactly one successful reveal. The [browser tests](../tests/browser/app.test.js) cover small screens, canceled submissions, link expiry, clipboard denial, browser history and one-time access. They include automated accessibility checks. Also review keyboard and screen reader behavior manually.
 
 ## Project website
 
-The [project page](https://juanfontes.github.io/one-time-secret-share/) is a static walkthrough. Its locker code is fictional. It has no message field or application backend. Only files under [website](../website/) are included in the Pages artifact.
+The [project page](https://juanfontes.github.io/one-time-secret-share/) uses a fictional locker code. It has no message field or application backend. Only files under [website](../website/) go into the Pages artifact.
 
-To preview it, run the following command from the repository root.
-
-```sh
-python3 -m http.server 51988 --bind 127.0.0.1 --directory website
-```
-
-Open [the preview](http://127.0.0.1:51988/). With Node.js 24 and Chrome installed, run the checks in a separate terminal.
+With Node.js 24 and Google Chrome installed, run the site checks from the repository root. The test starts a temporary local web server on port 51988.
 
 ```sh
 npm ci --prefix tests/browser --ignore-scripts
 node --test tests/browser/pages.test.js
 ```
 
-The [Pages workflow](../.github/workflows/pages.yml) checks screen widths from 320 to 1440 pixels, accessibility, the four screenshots, the interactive example and the Docker instructions. Pull requests run checks only. Successful runs on `main` can publish the site. When updating screenshots, use disposable local messages and exclude active links, keys and real data.
+The [Pages workflow](../.github/workflows/pages.yml) checks layouts from 320 to 1440 pixels, accessibility, screenshots, the interactive example and the Docker instructions. Pull requests run checks only. Successful runs on `main` can publish the site. Use only fictional messages in screenshots. Exclude active links, keys and real data.
 
 The website serves [Inter](../website/fonts/inter-license.txt), [JetBrains Mono](../website/fonts/jetbrains-mono-license.txt) and [Lucide icons](../website/images/lucide-license.txt) locally.

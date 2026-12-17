@@ -12,11 +12,11 @@
     {{ icon('clock') }}
     <span>Expires <time datetime="{{ expires_at }}" data-remaining-ms="{{ remaining_ms }}">{{ expires_at[:19] | replace('T', ' ') }} UTC</time> ({{ expire_label }})</span>
 </p>
-<a class="action" href="{{ url_for('index') }}">Create another</a>
+<a class="action" href="/">Create another</a>
 <details>
     <summary>Revoke link {{ icon('chevron') }}</summary>
     <p>Revoking the link stops future access. You can only do this from this page, and it can’t be undone.</p>
-    <form action="{{ url_for('revoke') }}" method="post" autocomplete="off">
+    <form action="/revoke" method="post" autocomplete="off">
         <input type="hidden" name="form_token" value="{{ form_token }}">
         <input type="hidden" name="revoke_token" value="{{ revoke_token }}">
         <button type="submit" class="button">Confirm revocation</button>

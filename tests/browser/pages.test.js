@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { extname } from 'node:path';
 import test from 'node:test';
 import { checkPage, openBrowser } from './checks.js';
 
@@ -7,7 +10,28 @@ const site = 'http://127.0.0.1:51988/';
 const readme = await readFile(new URL('../../README.md', import.meta.url), 'utf8');
 const startup = readme.match(/```sh\n(git clone [\s\S]+?)\n```/)[1];
 
+async function serveSite(t) {
+    const root = new URL('../../website/', import.meta.url);
+    const types = new Map([
+        ['.html', 'text/html'], ['.js', 'text/javascript'], ['.css', 'text/css'],
+        ['.svg', 'image/svg+xml'], ['.jpg', 'image/jpeg'], ['.woff2', 'font/woff2'],
+    ]);
+    const server = createServer(async (req, res) => {
+        const path = req.url === '/' ? '/index.html' : req.url;
+        const type = types.get(extname(path));
+        if (req.method === 'GET' && type && /^\/(?:fonts\/|images\/)?[\w-]+\.\w+$/.test(path)) {
+            const data = await readFile(new URL(path.slice(1), root)).catch(() => null);
+            if (data) return res.writeHead(200, { 'Content-Type': type }).end(data);
+        }
+        res.writeHead(404).end();
+    });
+    server.listen(51988, '127.0.0.1');
+    await once(server, 'listening');
+    t.after(() => server.close());
+}
+
 test('project page works at desktop and phone sizes without a backend', { timeout: 30000 }, async t => {
+    await serveSite(t);
     const browser = await openBrowser(t);
     const page = await browser.newPage();
     page.setDefaultTimeout(4000);
@@ -30,6 +54,8 @@ test('project page works at desktop and phone sizes without a backend', { timeou
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.locator('form, textarea, input').count(), 0);
     assert.equal(await page.locator('h1').count(), 1);
+    assert.match(await page.locator('.stack').innerText(), /Rust/);
+    assert.equal(await page.locator('#docker .small code').first().innerText(), '127.0.0.1:5050');
     assert.deepEqual(await page.evaluate(() => Array.from(document.links)
         .filter(a => a.hash && a.href.startsWith(location.origin) && !document.querySelector(a.hash))
         .map(a => a.hash)), []);

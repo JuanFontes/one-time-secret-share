@@ -3,10 +3,7 @@ use axum::{
     http::{StatusCode, header::CONTENT_TYPE},
     response::{IntoResponse, Response},
 };
-use minijinja::{
-    AutoEscape, Environment, Error, ErrorKind,
-    value::{Kwargs, Value, from_args},
-};
+use minijinja::{AutoEscape, Environment, Error};
 
 fn static_file(name: &str) -> Option<(&'static str, &'static str)> {
     Some(match name {
@@ -35,45 +32,17 @@ pub(crate) async fn asset(Path(name): Path<String>) -> Response {
     }
 }
 
-fn url_for(endpoint: &str, kwargs: Kwargs) -> Result<Value, Error> {
-    let path = match endpoint {
-        "index" => "/".to_owned(),
-        "revoke" => "/revoke".to_owned(),
-        "closed" => "/closed".to_owned(),
-        "static" => {
-            let file: String = kwargs.get("filename")?;
-            if static_file(&file).is_none() {
-                return Err(Error::new(
-                    ErrorKind::InvalidOperation,
-                    "unknown static file",
-                ));
-            }
-            format!("/static/{file}")
-        }
-        _ => return Err(Error::new(ErrorKind::InvalidOperation, "unknown endpoint")),
-    };
-    kwargs.assert_all_used()?;
-    // Only the literal paths and allowlisted filenames above are trusted.
-    Ok(Value::from_safe_string(path))
-}
-
 pub(crate) fn templates() -> Result<Environment<'static>, Error> {
     let mut env = Environment::new();
     env.set_auto_escape_callback(|_| AutoEscape::Html);
-    env.add_function("url_for", url_for);
-    // The shared editor uses Python's "{:,}".format(max_bytes).
-    env.set_unknown_method_callback(|_, object, method, args| {
-        if method != "format" || object.as_str() != Some("{:,}") {
-            return Err(Error::from(ErrorKind::UnknownMethod));
-        }
-        let (bytes,): (usize,) = from_args(args)?;
+    env.add_filter("thousands", |bytes: usize| {
         let mut text = bytes.to_string();
         let mut position = text.len();
         while position > 3 {
             position -= 3;
             text.insert(position, ',');
         }
-        Ok(Value::from(text))
+        text
     });
     env.add_template("base.html", include_str!("../app/templates/base.html"))?;
     env.add_template("index.html", include_str!("../app/templates/index.html"))?;

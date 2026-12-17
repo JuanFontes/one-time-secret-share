@@ -1,23 +1,20 @@
-FROM python:3.11-slim AS base
+FROM rust:1.100-alpine3.23 AS build
+RUN apk add --no-cache musl-dev gcc
+WORKDIR /build
+COPY Cargo.toml Cargo.lock ./
+COPY src/ src/
+COPY app/templates/ app/templates/
+COPY app/static/ app/static/
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/build/target,id=secret-share-musl \
+    cargo build --locked --release && cp target/release/secret-share /secret-share
 
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-WORKDIR /srv
-COPY requirements.txt .
-RUN python -m pip install --no-cache-dir -r requirements.txt
-
-FROM base AS test
-COPY requirements-dev.txt .
-RUN python -m pip install --no-cache-dir -r requirements-dev.txt
-COPY app/ app/
-COPY tests/ tests/
-CMD ["python", "-m", "pytest", "-q"]
-
-FROM base AS runtime
-RUN groupadd --gid 10001 shareapp && useradd --uid 10001 --gid shareapp --no-create-home shareapp \
-    && install -d -m 0700 -o shareapp -g shareapp /data
-COPY app/ app/
-ENV DATABASE_PATH=/data/secrets.db
-USER shareapp
-EXPOSE 5000
-HEALTHCHECK --interval=30s --timeout=4s --start-period=5s --retries=3 CMD ["python", "-m", "app.healthcheck"]
-CMD ["gunicorn", "--no-control-socket", "--preload", "--workers", "4", "--threads", "2", "--bind", "0.0.0.0:5000", "--access-logfile", "-", "--access-logformat", "%(m)s %(s)s %(D)s", "app.main:create_app()"]
+FROM alpine:3.23
+RUN mkdir -m 0700 /data && chown 10001:10001 /data
+COPY --from=build /secret-share /usr/local/bin/secret-share
+USER 10001:10001
+ENV SECRET_SHARE_DATA_DIR=/data PORT=5050
+EXPOSE 5050
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=2 CMD ["secret-share", "check"]
+ENTRYPOINT ["secret-share"]
+CMD ["serve", "--bind", "0.0.0.0"]

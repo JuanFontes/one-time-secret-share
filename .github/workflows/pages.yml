@@ -36,12 +36,7 @@ jobs:
           package-manager-cache: false
       - run: npm ci --prefix tests/browser --ignore-scripts --no-audit --no-fund
       - name: Check layout, accessibility and demo interactions
-        run: |
-          python3 -m http.server 51988 --bind 127.0.0.1 --directory website &
-          preview=$!
-          trap 'kill "$preview"' EXIT
-          curl -fsS --retry 4 --retry-connrefused http://127.0.0.1:51988/ -o /dev/null
-          node --test tests/browser/pages.test.js
+        run: node --test tests/browser/pages.test.js
       - name: Package the static site only
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
