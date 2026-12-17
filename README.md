@@ -1,111 +1,130 @@
-# One-Time Secret Share
+<div align="center">
 
-Share a short text message through a link that allows **one successful server-side retrieval**. Opening a link displays a confirmation page. Only choosing **Reveal secret** retrieves and deletes the message.
+<h1><img src="app/static/mark.svg" width="30" height="30" alt=""> One-Time Secret Share</h1>
+
+<p><strong>One link. One reveal.</strong></p>
+
+<p>Share a short message through a link that expires after the first reveal or when its timer runs out.<br>
+Opening the link shows a confirmation screen. The message stays hidden until you choose <strong>Reveal secret</strong>.</p>
+
+<p>
+  <a href="Dockerfile"><img src="https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&amp;logo=python&amp;logoColor=white" alt="Python 3.11 in Docker"></a>
+  <a href="app/main.py"><img src="https://img.shields.io/badge/Flask-3.1-006657?style=for-the-badge&amp;logo=flask&amp;logoColor=white" alt="Flask 3.1"></a>
+  <a href="app/database.py"><img src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&amp;logo=sqlite&amp;logoColor=white" alt="SQLite"></a>
+  <a href="docker-compose.yml"><img src="https://img.shields.io/badge/Docker-Compose-1769C2?style=for-the-badge&amp;logo=docker&amp;logoColor=white" alt="Docker Compose"></a>
+</p>
+
+<p>
+  <a href="https://github.com/JuanFontes/one-time-secret-share/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/JuanFontes/one-time-secret-share/ci.yml?branch=main&amp;style=flat-square&amp;label=CI&amp;logo=githubactions&amp;logoColor=white" alt="CI on main"></a>
+  <a href="#privacy-and-limits"><img src="https://img.shields.io/badge/Encryption_at_rest-Fernet-006657?style=flat-square" alt="Fernet encryption at rest"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-006657?style=flat-square" alt="MIT license"></a>
+</p>
+
+<p>
+  <a href="#quick-start">🚀 Quick start</a> ·
+  <a href="#try-it-in-two-tabs">🔗 Try it</a> ·
+  <a href="#tech-stack">🧰 Tech stack</a> ·
+  <a href="#privacy-and-limits">🔒 Privacy</a> ·
+  <a href="docs/guide.md">📖 Developer guide</a>
+</p>
+
+<img src="docs/images/share-a-secret.jpg" width="680" alt="Share a secret form with a message field, a 10-minute expiration and the Create link button">
+
+</div>
 
 ## Quick start
 
-Use Docker Compose v2 and Python 3.11 or later. For an existing installation, [read the upgrade notes](#upgrading-an-existing-installation) before starting the new version.
+Use **Docker Compose v2**, **Python 3.11+** and a shell such as Bash or Zsh.
+If you already have a checkout with a valid key, [start the app](#start-the-app).
+Prefer to run Flask directly? Follow the [Python development guide](docs/guide.md#development-and-verification).
 
-Generate a Fernet key **once** for a new installation. This command creates a private `.env` and fails if the file already exists.
+### First-time setup
+
+Clone the repository. If you have pending links from an older version, [read the upgrade guide](docs/guide.md#upgrading-an-existing-installation) first.
 
 ```sh
-umask 077
-python3 -c 'import secrets; open(".env", "x").write("SECRET_KEY=" + secrets.token_urlsafe(32) + "=\n")'
+git clone https://github.com/JuanFontes/one-time-secret-share.git
+cd one-time-secret-share
+```
+
+Generate an encryption key **once**. This creates a private `.env` file and refuses to overwrite an existing one.
+
+```sh
+python3 - <<'PY'
+import base64
+import os
+import secrets
+
+os.umask(0o077)
+key = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("ascii")
+with open(".env", "x") as config:
+    config.write(f"SECRET_KEY={key}\n")
+PY
+```
+
+Keep the key private and reuse it across restarts. Without it, pending messages become unreadable.
+
+### Start the app
+
+```sh
 docker compose up --build --detach --wait
 ```
 
-Open [localhost:5000](http://localhost:5000). If the port is busy, set `PORT=5050` in `.env` and use that port instead. The default address is for use on this computer. Sharing with another device requires a reachable [public origin](#public-deployment).
+Open **[localhost:5000](http://localhost:5000)**. Compose starts the web app and a cleanup service.
+Run `docker compose down` to stop both. The database stays in a named volume. Removing that volume deletes unopened messages.
 
-To stop the services while keeping the database, run `docker compose down`. Removing the volume also removes any unopened messages.
+<details>
+<summary>Port 5000 is busy, or the link only works on my computer</summary>
 
-## Sharing a message
+- **Port in use** — Add `PORT=5050` to `.env`, run the startup command again and open [localhost:5050](http://localhost:5050).
+- **Another device** — The default setup listens on `127.0.0.1`. A link to `localhost` points to the device opening it. See [optional HTTPS access](docs/guide.md#optional-https-access) before sharing across devices.
 
-1. Enter up to 16,384 UTF-8 bytes. Choose 1 minute, 10 minutes, 1 hour or 1 day. Ten minutes is the default.
-2. Select **Create link**. Copy the link and send it through a trusted channel. The sender can revoke an unused link from this result page in the same browser session.
-3. The recipient opens the link and chooses **Reveal secret**. Copy what you need before leaving the page. Expired, used, unknown and revoked links show the same unavailable message on a reveal attempt.
+</details>
 
-Line endings are normalized to LF. Leading and trailing whitespace are preserved. Blank messages and null characters are rejected. Cookies are required for signed form submissions. JavaScript adds the byte counter, clipboard controls, local time and history protection. Without it, use manual selection and copying.
+## Try it in two tabs
 
-## Privacy and delivery limits
+1. **Create.** In the first tab, type `Meet at gate 4`. Keep the default **10 minutes** or choose **1 minute**, **1 hour** or **1 day**. Select **Create link**.
+2. **Preview.** Select **Copy link** and paste it into a second tab. Refresh the confirmation page. The message is still available.
+3. **Reveal.** Select **Reveal secret**. Copy the text before leaving the page. The server has already deleted its copy from the database.
+4. **Check.** Open the original link again and select **Reveal secret**. This time you’ll see **Link unavailable**.
 
-- Anyone with the link can reveal the message. GET and HEAD previews do not consume it. A client that submits the confirmation form **can** consume it.
-- The server sees plaintext during creation and retrieval. Fernet encrypts stored messages. SQLite stores hashes of link and revocation tokens. The key and database together allow decryption.
-- A write transaction serializes retrievals. A decryption or commit failure rolls back the deletion. If the connection drops **after** commit, the message may be gone before the recipient sees it. Ask the sender for another link.
-- Responses use `no-store`. The browser script clears sensitive fields on exit and replaces result and reveal entries with a neutral page. This cannot erase clipboard history, saved copies, screenshots, browser extensions or earlier backups.
-- Expiration is enforced during retrieval. The Compose cleanup service checks once per minute and deletes expired records in batches. Downtime, contention and backups can extend physical retention. Deletion does not guarantee forensic erasure.
+**Changed your mind?** While a link is unused, choose **Revoke link** → **Confirm revocation** on the sender’s **Link ready** page. Keep that tab open if you might need it. Closing it leaves the link active.
 
-## Configuration
+## Tech stack
 
-Use environment variables or a local `.env`. See [.env.example](.env.example). Never commit a real key.
+| Technology | What it does here |
+| --- | --- |
+| [Python and Flask](app/main.py) | Handle creation, expiration choices, confirmation, retrieval and revocation. |
+| [Jinja and HTML](app/templates/) | Render forms and confirmation pages on the server. The core flow works without JavaScript. |
+| [CSS, JavaScript and Lucide](app/static/) | Provide responsive layouts, local icons, a byte counter, copy buttons and local expiration times. No frontend build is required. |
+| [cryptography](requirements.txt) | Fernet encrypts messages before storage. MultiFernet lets older keys decrypt pending messages during rotation. |
+| [SQLite](app/database.py) | Stores encrypted messages and token hashes. If two readers try at once, a write transaction ensures only one can retrieve the message. |
+| [itsdangerous](app/main.py) | Signs time-limited form tokens tied to the browser session and the requested action. |
+| [python-dotenv](.env.example) | Loads settings from a local `.env` when running Flask directly. |
+| [Gunicorn](Dockerfile) and [Docker Compose](docker-compose.yml) | Run four web workers and a separate cleanup process against one database. |
+| [pytest](tests/) and [GitHub Actions](.github/workflows/ci.yml) | Check storage, routes and templates. CI also races two readers against the same link on a running instance. |
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `SECRET_KEY` | Required | A persistent URL-safe base64 Fernet key encoding 32 random bytes. Use the same key for every process. |
-| `PREVIOUS_SECRET_KEYS` | Empty | Comma-separated previous Fernet keys for decryption during rotation. |
-| `PUBLIC_ORIGIN` | Local only | Canonical HTTPS origin such as `https://share.example.com`. Use a DNS name or IPv4 host, optional port and no path. HTTP is allowed for localhost and 127.0.0.1. |
-| `TRUST_PROXY` | `0` | Set to `1` only behind one trusted proxy that controls the client IP header. |
-| `CREATIONS_PER_MINUTE` | `20` | Per-address creation attempts with valid form tokens, including validation failures. |
-| `GLOBAL_CREATIONS_PER_MINUTE` | `120` | Shared limit for creation attempts that pass input validation. |
-| `PORT` | `5000` | Compose host port bound to 127.0.0.1. |
-| `DATABASE_PATH` | `instance/secrets.db` locally | Override for non-Compose runs. Containers use `/data/secrets.db` in the shared volume. |
+## Privacy and limits
 
-The application also limits signed reveal attempts to 60 per address per minute. Counters use fixed windows shared by the workers. Clients behind a shared address share a limit. Creation and reveal forms expire after 30 minutes. Reopen the corresponding page to start a new form. A revocation form lasts up to one day and only matters while the link is still active.
+> [!IMPORTANT]
+> **Anyone with the link can reveal the message.** Share it through a trusted channel.
+> The server sees the plaintext during creation and retrieval. Anyone with both the encryption key and the database can decrypt stored messages.
 
-### Public deployment
+| Question | What to expect |
+| --- | --- |
+| Can a chat preview use my link? | Ordinary `GET` and `HEAD` requests leave it intact. A client that submits the reveal form can consume it. |
+| How much text fits? | Up to **16,384 UTF-8 bytes**. The app normalizes line endings to LF, preserves surrounding whitespace and rejects blank messages and null characters. |
+| What if the connection drops? | A decryption or commit failure rolls back deletion. If the connection drops after the commit, you may need a new link even if you never saw the text. |
+| When does expired data disappear? | Expiration blocks retrieval immediately. The cleanup service checks once a minute and deletes expired rows in batches. Downtime, database contention and backups can extend retention. |
+| What stays on my device? | Responses use `no-store`. The script clears sensitive fields on exit and replaces result and reveal history entries. Copies can remain in clipboards, screenshots, extensions and backups. |
+| Do I need JavaScript? | Cookies are required for signed forms. With JavaScript off, you can still create, reveal and revoke links. Copy text manually. The extra browser history protections require JavaScript. |
 
-1. Put a TLS reverse proxy in front of the loopback port. Set `PUBLIC_ORIGIN` to the externally visible HTTPS origin. Forward the original Host header. Redirect HTTP to HTTPS at the proxy. HTTPS mode sets secure cookies and sends HSTS for one year.
-2. Keep the backend private. If `TRUST_PROXY=1`, have the trusted proxy set the rightmost `X-Forwarded-For` entry to the actual client IP. Never accept forwarded identity directly from the public internet.
-3. Disable logging of paths, referers, request bodies and form data in proxies, traces and analytics. The included Gunicorn access log only records method, response status and duration in microseconds. Do not use the Flask development server publicly.
-4. Set edge request limits and a volume quota. Allow the encoded form body up to 100,352 bytes. Monitor disk space, cleanup service status, 429s, 503s and latency. `GET /healthz` checks database accessibility without opening a secret.
-5. Keep SQLite on a local filesystem with reliable locking. The supplied deployment uses four Gunicorn workers and one cleanup service on the same host. Do not make independent database copies for serving traffic.
+Used, revoked, expired and unknown links all show the same message on a reveal attempt. Database deletion cannot guarantee forensic erasure.
 
-### Key rotation
+## Documentation
 
-Keep the key outside the database. Losing it can make pending messages unreadable. To rotate it, stop writes, move the old key to `PREVIOUS_SECRET_KEYS`, set a new `SECRET_KEY` and restart all services together. Existing form signatures and sessions will expire. New messages use the new key. Keep the old key for at least the longest remaining link lifetime, up to 24 hours after the last old-key write. Account for any backups before retiring keys.
-
-### Upgrading an existing installation
-
-The old Compose configuration stored the database under `app/secrets.db`. Some local runs stored it in the repository root. The new configuration uses a separate volume. **Do not start with an empty volume if you need pending links.**
-
-1. Preserve the original Fernet key outside the checkout before updating. The previously tracked `.env` is now ignored. An old deployment that used random per-process keys cannot recover messages without those keys.
-2. Stop all old writers. Make a protected SQLite backup and keep the original for rollback. For example, from the project root, use the correct old database path and a new backup filename.
-
-```sh
-umask 077
-python3 -c 'import sqlite3; src=sqlite3.connect("file:app/secrets.db?mode=ro", uri=True); src.backup(sqlite3.connect("migration.sqlite3"))'
-```
-
-3. After updating, configure the original key and build the new image. Import into a **new** volume before the first startup. The command below refuses to overwrite a database.
-
-```sh
-docker compose build web
-docker compose run --rm --no-deps -T web python -c 'import shutil,sys; shutil.copyfileobj(sys.stdin.buffer,open("/data/secrets.db","xb"))' < migration.sqlite3
-docker compose up --detach --wait
-```
-
-The first startup converts legacy UUIDs to hashes and UTC timestamps to Unix seconds inside one transaction. Old links still use the original UUID and require explicit confirmation. If migration fails, inspect the backup before retrying. Local Python users can set `DATABASE_PATH` to a protected copy of the old file instead. Secure or remove migration copies according to your retention policy. Do not restore an older backup into live traffic without considering that previously consumed links could become available again.
-
-## Development and verification
-
-Use Python 3.11 or later. Configure a local key as above. Run commands from the repository root.
-
-```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements-dev.txt
-python -m app.main
-```
-
-For runs outside Compose, run `python -m flask --app app.main cleanup --watch` in a second terminal, or schedule `python -m flask --app app.main cleanup` once per minute against the same database. This is required for unattended deletion.
-
-```sh
-python -m pytest -q tests/test_core.py tests/test_routes.py tests/test_ui.py
-docker build --target test -t secret-share-test .
-docker run --rm --network none secret-share-test
-```
-
-The tests use temporary databases and synthetic keys. CI also starts a disposable Compose deployment and runs `python3 tests/smoke.py` on its local port. That check creates ten test messages and races two readers for each after GET and HEAD previews. Use a fresh test deployment with default limits for this check.
+[Environment variables and limits](docs/guide.md#configuration) · [Key rotation](docs/guide.md#key-rotation) · [Upgrades](docs/guide.md#upgrading-an-existing-installation) · [Development](docs/guide.md#development-and-verification) · [Tests](docs/guide.md#verification)
 
 ## License
 
-[MIT](LICENSE). Local icons are from Lucide Static 1.94.0, distributed with the [Lucide and Feather license notices](app/static/lucide-license.txt).
+[MIT](LICENSE). The bundled icons come from Lucide Static 1.94.0. See the [Lucide and Feather license notices](app/static/lucide-license.txt).
