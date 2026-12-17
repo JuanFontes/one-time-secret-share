@@ -12,7 +12,7 @@ docker compose up --build --detach --wait
 
 Open [127.0.0.1:5050](http://127.0.0.1:5050). The [Compose project](../docker-compose.yml) runs one service, `web`, as UID 10001. The Rust server handles requests and removes expired records once a minute in batches of up to 256. An expired message is unavailable even if cleanup has yet to run.
 
-By default, the project is named `secret-share-v2`. Its `secret-share-v2_state` volume mounts at `/data` and holds both `secrets.db` and the generated `secret.key`. Anyone who can read that volume can decrypt pending messages. Protect backups just as carefully.
+By default, the project is named `secret-share-v2`. Its `secret-share-v2_state` volume mounts at `/data` and holds both `secrets.db` and the generated `secret.key`. Anyone who can read that volume can decrypt pending messages. Protect backups just as carefully. Only restore database files and SQLite journals from a trusted source.
 
 - `docker compose ps` shows the health status. Check `docker compose logs --tail 50 web` for startup or cleanup errors.
 - `docker compose down` stops the service and preserves the volume. Adding `--volumes` deletes the database and the key.
@@ -130,6 +130,8 @@ cargo audit
 ```
 
 Review the dependency path with `cargo tree -i <crate>`. For a transitive dependency, check which versions its parent accepts. Commit the updated lockfile and rerun the affected tests and audit.
+
+The [weekly dependency configuration](../.github/dependabot.yml) groups routine updates for `hmac` and `sha2` because they share traits from `digest`. Check both versions together and run `cargo test --locked auth::` to confirm that existing signed sessions and forms still work. Security updates remain independent.
 
 ### Browser checks
 

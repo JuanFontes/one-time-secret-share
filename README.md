@@ -8,7 +8,7 @@
 Opening the link shows a confirmation screen. The message stays hidden until you choose <strong>Reveal secret</strong>.</p>
 
 <p>
-  <a href="https://github.com/JuanFontes/one-time-secret-share/releases"><img src="https://img.shields.io/badge/Version-2.0-006657?style=for-the-badge" alt="Version 2.0"></a>
+  <a href="https://github.com/JuanFontes/one-time-secret-share/releases"><img src="https://img.shields.io/badge/Version-2.0.1-006657?style=for-the-badge" alt="Version 2.0.1"></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-Axum-B74928?style=for-the-badge&amp;logo=rust&amp;logoColor=white" alt="Rust and Axum"></a>
   <a href="src/store.rs"><img src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&amp;logo=sqlite&amp;logoColor=white" alt="SQLite"></a>
   <a href="docker-compose.yml"><img src="https://img.shields.io/badge/Docker-Compose-1769C2?style=for-the-badge&amp;logo=docker&amp;logoColor=white" alt="Docker Compose"></a>
@@ -34,7 +34,7 @@ Opening the link shows a confirmation screen. The message stays hidden until you
 
 ## Quick start
 
-**Version 2.0 runs in one container.** Start Docker Desktop or Docker Engine with the Compose plugin. With Git installed, run these commands in Bash, Zsh or WSL.
+**Version 2.0.1 runs in one container.** Start Docker Desktop or Docker Engine with the Compose plugin. With Git installed, run these commands in Bash, Zsh or WSL.
 
 ```sh
 git clone https://github.com/JuanFontes/one-time-secret-share.git

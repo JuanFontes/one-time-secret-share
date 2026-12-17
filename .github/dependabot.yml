@@ -14,3 +14,10 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      # The HMAC implementation and SHA-256 type share traits from digest.
+      rustcrypto:
+        applies-to: "version-updates"
+        patterns:
+          - "hmac"
+          - "sha2"
