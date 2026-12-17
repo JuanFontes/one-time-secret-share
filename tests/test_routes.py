@@ -301,3 +301,18 @@ def test_cleanup_watch_retries_transient_locks_only(app, monkeypatch, code):
     assert str(result.exception) == "persistent failure"
     assert sleeps == [60]
     assert len(attempts) == 2
+
+
+def test_cleanup_watch_signals_a_completed_pass(app, tmp_path, monkeypatch):
+    heartbeat = tmp_path / "heartbeat"
+
+    def stop_after_one_cycle(seconds):
+        assert heartbeat.is_file()
+        raise SystemExit(0)
+
+    monkeypatch.setattr(main.time, "sleep", stop_after_one_cycle)
+    result = app.test_cli_runner().invoke(
+        args=["cleanup", "--watch", "--heartbeat", str(heartbeat)]
+    )
+    assert result.exit_code == 0, result.output
+    assert heartbeat.is_file()

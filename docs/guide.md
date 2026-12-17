@@ -110,3 +110,5 @@ PORT=51986 docker compose -p secret-share-check down --volumes
 The final command deletes only the test project's volume. Reserve that project name for disposable data. The checks exercise narrow layouts, canceled submissions, link expiry, clipboard denial, browser history and single retrieval across two browser sessions. They also run automated axe checks on the main screens. Manual keyboard and screen reader checks still matter.
 
 A sender tab with JavaScript enabled removes its copy and revoke controls when the timer expires. The database enforces expiration independently. During database contention, the cleanup watcher retries on its next one-minute cycle. A single cleanup run still reports lock errors to the caller.
+
+Use `docker compose ps` to check both services. The cleanup health check looks for a successful pass in the last 150 seconds. Its heartbeat lives in the container’s temporary filesystem.

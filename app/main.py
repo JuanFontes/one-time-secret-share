@@ -240,7 +240,8 @@ def create_app(config=None):
 
     @app.cli.command("cleanup")
     @click.option("--watch", is_flag=True, help="Repeat every minute.")
-    def cleanup(watch):
+    @click.option("--heartbeat", type=click.Path(path_type=Path), help="Touch this file after each successful cleanup.")
+    def cleanup(watch, heartbeat):
         """Delete expired secrets, submission IDs and rate limit counters."""
         while True:
             try:
@@ -252,6 +253,8 @@ def create_app(config=None):
                     raise
                 click.echo("Database busy. Retrying cleanup in one minute.", err=True)
             else:
+                if heartbeat is not None:
+                    heartbeat.touch()
                 if removed or not watch:
                     click.echo(f"Removed {removed} expired secrets.")
             if not watch:
