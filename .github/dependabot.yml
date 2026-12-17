@@ -9,3 +9,8 @@ updates:
     directory: "/"  # GitHub Actions are in the root .github/workflows
     schedule:
       interval: "weekly"
+
+  - package-ecosystem: "npm"
+    directory: "/tests/browser"
+    schedule:
+      interval: "weekly"

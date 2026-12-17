@@ -81,7 +81,12 @@ if (editor) {
 }
 
 form?.addEventListener("submit", (event) => {
-    if (!event.defaultPrevented) form.querySelector('button[type="submit"]').disabled = true;
+    if (event.defaultPrevented) return;
+    // Discourage double clicks without trapping users after a cancelled navigation.
+    // The server enforces single use even if a slow request is submitted twice.
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    setTimeout(() => { button.disabled = false; }, 2000);
 });
 
 const copyButton = document.querySelector("[data-copy]");
@@ -113,4 +118,18 @@ if (deadline) {
     deadline.textContent = new Date(deadline.dateTime).toLocaleString(undefined, {
         dateStyle: "medium", timeStyle: "long",
     });
+    // Use the server's remaining duration even when the device clock is off.
+    const until = Date.now() + Number(deadline.dataset.remainingMs);
+    function expireLink() {
+        if (!deadline.isConnected || Date.now() < until) return;
+        const content = document.getElementById("content");
+        const message = document.createElement("p");
+        message.setAttribute("role", "status");
+        message.textContent = "The time limit has passed. Create a new link to share again.";
+        document.title = "Link expired · One-Time Secret Share";
+        document.querySelector("h1").textContent = "Link expired";
+        content.replaceChildren(message, content.querySelector(".action"));
+    }
+    setTimeout(expireLink, Number(deadline.dataset.remainingMs));
+    document.addEventListener("visibilitychange", expireLink);
 }

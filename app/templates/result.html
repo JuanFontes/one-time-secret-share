@@ -10,7 +10,7 @@
 {{ copy_control('secret-url', 'Copy link') }}
 <p class="deadline">
     {{ icon('clock') }}
-    <span>Expires <time datetime="{{ expires_at }}">{{ expires_at[:19] | replace('T', ' ') }} UTC</time> ({{ expire_label }})</span>
+    <span>Expires <time datetime="{{ expires_at }}" data-remaining-ms="{{ remaining_ms }}">{{ expires_at[:19] | replace('T', ' ') }} UTC</time> ({{ expire_label }})</span>
 </p>
 <a class="action" href="{{ url_for('index') }}">Create another</a>
 <details>

@@ -50,6 +50,24 @@ def test_only_one_concurrent_reader_receives_the_secret(store):
     assert results.count(None) == 3
 
 
+def test_concurrent_reveal_and_revocation_have_exactly_one_winner(store):
+    token, _ = store.save("once", 1, "request", "cancel")
+    ready = Barrier(2, timeout=5)
+
+    def reveal():
+        ready.wait()
+        return store.consume(token)
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        reader = pool.submit(reveal)
+        ready.wait()
+        revoked = store.revoke("cancel")
+        revealed = reader.result(timeout=5)
+    assert (revoked, revealed) in {(True, None), (False, "once")}
+    assert store.consume(token) is None
+    assert not store.revoke("cancel")
+
+
 def test_commit_failure_returns_no_plaintext_and_rolls_back(store):
     token, _ = store.save("recoverable", 10, "request", "revoke")
     # A shared lock permits BEGIN IMMEDIATE and DELETE but blocks COMMIT.
@@ -92,15 +110,31 @@ def test_expiration_is_checked_under_the_write_lock(store, monkeypatch):
         assert db.execute("SELECT count(*) FROM secrets").fetchone() == (0,)
 
 
-def test_cleanup_drains_batches_without_deleting_live_secrets(store, monkeypatch):
+def test_revocation_rejects_expired_links_even_before_cleanup(store, monkeypatch):
+    monkeypatch.setattr(database, "time", lambda: 100)
+    _, deadline = store.save("expired", 1, "request", "cancel")
+    monkeypatch.setattr(database, "time", lambda: deadline)
+    assert not store.revoke("cancel")
+    store.cleanup()
+    assert not store.revoke("cancel")
+
+
+def test_cleanup_drains_expired_secrets_and_metadata_in_batches(store, monkeypatch):
     monkeypatch.setattr(database, "time", lambda: 100)
     monkeypatch.setattr(database, "BATCH_SIZE", 2)
     for i in range(5):
-        store.save("expired", 1, f"request-{i}", f"revoke-{i}")
-    token, _ = store.save("live", 10, "request", "revoke")
-    monkeypatch.setattr(database, "time", lambda: 160)
+        store.save("expired", 60, f"request-{i}", f"revoke-{i}")
+        assert store.allow(f"bucket-{i}", 1, 3600)
+    token, _ = store.save("live", 1440, "request", "revoke")
+    assert store.allow("active", 1, 3601)
+    monkeypatch.setattr(database, "time", lambda: 3700)
     assert store.cleanup() == 5
     assert store.cleanup() == 0
+    with closing(sqlite3.connect(store.path)) as db:
+        assert db.execute("SELECT bucket FROM rate_limits").fetchall() == [("active",)]
+        assert db.execute("SELECT request_hash FROM submissions").fetchall() == [
+            (sha256(b"request").digest(),)
+        ]
     assert store.consume(token) == "live"
 
 

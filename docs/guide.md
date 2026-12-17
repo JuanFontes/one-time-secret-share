@@ -95,3 +95,18 @@ docker run --rm --network none secret-share-test
 ```
 
 The tests use temporary databases and synthetic keys. [CI](../.github/workflows/ci.yml) also starts a disposable Compose instance and runs [a smoke test](../tests/smoke.py) on its local port. The check creates ten messages and races two readers for each after GET and HEAD previews. Each pair must produce exactly one successful reveal. Use a fresh instance with default limits for this check.
+
+### Browser checks
+
+The browser tests use Node.js 24, Google Chrome and a disposable local instance. Use a separate Compose project and an unused port. The following commands assume the project key is already configured and `PUBLIC_ORIGIN` is unset.
+
+```sh
+npm ci --prefix tests/browser --ignore-scripts
+PORT=51986 docker compose -p secret-share-check up --build --detach --wait
+PORT=51986 npm --prefix tests/browser run test:app
+PORT=51986 docker compose -p secret-share-check down --volumes
+```
+
+The final command deletes only the test project's volume. Reserve that project name for disposable data. The checks exercise narrow layouts, canceled submissions, link expiry, clipboard denial, browser history and single retrieval across two browser sessions. They also run automated axe checks on the main screens. Manual keyboard and screen reader checks still matter.
+
+A sender tab with JavaScript enabled removes its copy and revoke controls when the timer expires. The database enforces expiration independently. During database contention, the cleanup watcher retries on its next one-minute cycle. A single cleanup run still reports lock errors to the caller.

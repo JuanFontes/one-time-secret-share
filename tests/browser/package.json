@@ -1,0 +1,12 @@
+{
+  "name": "secret-share-browser-checks",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:app": "node --test --test-timeout=30000 app.test.js"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright": "1.66.0"
+  }
+}
