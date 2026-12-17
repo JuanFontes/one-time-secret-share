@@ -1,0 +1,65 @@
+name: Project website
+
+on:
+  push:
+    branches: [main]
+    paths: &site-files
+      - 'website/**'
+      - 'tests/browser/pages.test.js'
+      - 'tests/browser/checks.js'
+      - 'tests/browser/package*.json'
+      - '.github/workflows/pages.yml'
+      - 'README.md'
+  pull_request:
+    branches: [main]
+    paths: *site-files
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --prefix tests/browser --ignore-scripts --no-audit --no-fund
+      - name: Check layout, accessibility and demo interactions
+        run: |
+          python3 -m http.server 51988 --bind 127.0.0.1 --directory website &
+          preview=$!
+          trap 'kill "$preview"' EXIT
+          curl -fsS --retry 4 --retry-connrefused http://127.0.0.1:51988/ -o /dev/null
+          node --test tests/browser/pages.test.js
+      - name: Package the static site only
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: website
+
+  deploy:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Publish the project website
+        id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

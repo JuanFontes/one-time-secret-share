@@ -22,6 +22,7 @@ Opening the link shows a confirmation screen. The message stays hidden until you
 
 <p>
   <a href="#quick-start">🚀 Run with Docker</a> ·
+  <a href="https://juanfontes.github.io/one-time-secret-share/">🌐 Website</a> ·
   <a href="#try-it-in-two-tabs">🔗 Try it</a> ·
   <a href="#tech-stack">🧰 Tech stack</a> ·
   <a href="#privacy-and-limits">🔒 Privacy</a> ·
