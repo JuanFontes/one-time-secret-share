@@ -13,7 +13,11 @@ test('project page works at desktop and phone sizes without a backend', { timeou
     page.setDefaultTimeout(4000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    page.on('response', res => { if (!res.ok()) errors.push(res.status()); });
+    page.on('response', res => {
+        // Chrome may revalidate SVGs instead of requesting the full asset again.
+        if (!res.ok() && res.status() !== 304) errors.push([res.status(), res.url()]);
+    });
+    page.on('requestfailed', req => errors.push([req.url(), req.failure()?.errorText]));
     page.on('request', req => {
         if (!req.url().startsWith(site) || req.method() !== 'GET') errors.push(req.url());
     });
