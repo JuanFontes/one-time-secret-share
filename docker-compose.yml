@@ -27,9 +27,13 @@ services:
     depends_on:
       web:
         condition: service_healthy
-    command: ["python", "-m", "flask", "--app", "app.main", "cleanup", "--watch"]
+    command: ["python", "-m", "flask", "--app", "app.main", "cleanup", "--watch", "--heartbeat", "/tmp/cleanup.ok"]
     healthcheck:
-      disable: true
+      test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(time.time() - os.stat('/tmp/cleanup.ok').st_mtime > 150)"]
+      interval: 30s
+      timeout: 4s
+      start_period: 10s
+      retries: 2
 
 volumes:
   secrets-data:

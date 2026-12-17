@@ -276,3 +276,43 @@ def test_previous_keys_decrypt_existing_links(config):
     client = main.create_app(rotated).test_client()
     result = client.post(path, data={"form_token": field(client.get(path))})
     assert result.status_code == 200 and "old secret" in result.text
+
+
+@pytest.mark.parametrize("code", [sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED])
+def test_cleanup_watch_retries_transient_locks_only(app, monkeypatch, code):
+    attempts = []
+    locked = sqlite3.OperationalError("busy")
+    locked.sqlite_errorcode = code
+
+    def cleanup(store):
+        attempts.append(True)
+        if len(attempts) == 1:
+            raise locked
+        raise sqlite3.OperationalError("persistent failure")
+
+    monkeypatch.setattr(main.SecretStore, "cleanup", cleanup)
+    sleeps = []
+    monkeypatch.setattr(main.time, "sleep", sleeps.append)
+    runner = app.test_cli_runner()
+    assert runner.invoke(args=["cleanup"]).exception is locked
+    assert not sleeps
+    attempts.clear()
+    result = runner.invoke(args=["cleanup", "--watch"])
+    assert str(result.exception) == "persistent failure"
+    assert sleeps == [60]
+    assert len(attempts) == 2
+
+
+def test_cleanup_watch_signals_a_completed_pass(app, tmp_path, monkeypatch):
+    heartbeat = tmp_path / "heartbeat"
+
+    def stop_after_one_cycle(seconds):
+        assert heartbeat.is_file()
+        raise SystemExit(0)
+
+    monkeypatch.setattr(main.time, "sleep", stop_after_one_cycle)
+    result = app.test_cli_runner().invoke(
+        args=["cleanup", "--watch", "--heartbeat", str(heartbeat)]
+    )
+    assert result.exit_code == 0, result.output
+    assert heartbeat.is_file()

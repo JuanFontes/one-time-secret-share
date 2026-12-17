@@ -212,3 +212,6 @@ __marimo__/
 !.env.example
 *.db-*
 *.sqlite*
+
+# Browser test dependencies
+tests/browser/node_modules/

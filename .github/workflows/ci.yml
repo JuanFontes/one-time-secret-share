@@ -3,20 +3,37 @@ name: CI - One-Time Secret Share
 on:
   push:
     branches: [main]
+    paths-ignore: &docs
+      - '**.md'
+      - 'docs/**'
+      - 'website/**'
+      - '.github/workflows/pages.yml'
+      - 'tests/browser/pages.test.js'
   pull_request:
     branches: [main]
+    paths-ignore: *docs
+
+concurrency:
+  group: app-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install isolated browser checks
+        run: npm ci --prefix tests/browser --ignore-scripts --no-audit --no-fund
       - name: Build isolated test image
         run: docker build --target test --tag secret-share-test .
       - name: Run tests without host mounts
@@ -26,7 +43,7 @@ jobs:
           docker build --tag secret-share .
           docker run --rm secret-share python -m pip check
           docker run --rm secret-share python -c 'import importlib.util; assert importlib.util.find_spec("pytest") is None'
-      - name: Verify one-time delivery across Gunicorn workers
+      - name: Check concurrent delivery, browser history and accessibility
         env:
           PORT: 51986
         run: |
@@ -34,6 +51,7 @@ jobs:
           trap 'docker compose down --volumes' EXIT
           docker compose up --build --detach --wait --wait-timeout 45
           python3 tests/smoke.py
+          npm --prefix tests/browser run test:app
           docker compose logs web > "$RUNNER_TEMP/access.log"
           if grep -q '/secret/' "$RUNNER_TEMP/access.log"; then
             echo 'An access log contains a secret path'

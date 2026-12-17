@@ -137,7 +137,8 @@ class SecretStore:
     def revoke(self, revoke_token: str) -> bool:
         with self._transaction() as db:
             deleted = db.execute(
-                "DELETE FROM secrets WHERE revoke_hash = ?", (_digest(revoke_token),)
+                "DELETE FROM secrets WHERE revoke_hash = ? AND expires_at > ?",
+                (_digest(revoke_token), time()),
             )
             return deleted.rowcount == 1
 

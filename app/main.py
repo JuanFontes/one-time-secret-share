@@ -204,6 +204,7 @@ def create_app(config=None):
             "result.html",
             secret_url=base + url_for("read_secret", key=key),
             expires_at=datetime.fromtimestamp(deadline, UTC).isoformat(),
+            remaining_ms=max(0, int((deadline - time.time()) * 1000)),
             expire_label=EXPIRATIONS[expire],
             revoke_token=revoke_token,
             form_token=issue("revoke:" + revoke_token),
@@ -239,12 +240,23 @@ def create_app(config=None):
 
     @app.cli.command("cleanup")
     @click.option("--watch", is_flag=True, help="Repeat every minute.")
-    def cleanup(watch):
+    @click.option("--heartbeat", type=click.Path(path_type=Path), help="Touch this file after each successful cleanup.")
+    def cleanup(watch, heartbeat):
         """Delete expired secrets, submission IDs and rate limit counters."""
         while True:
-            removed = store.cleanup()
-            if removed or not watch:
-                click.echo(f"Removed {removed} expired secrets.")
+            try:
+                removed = store.cleanup()
+            except sqlite3.OperationalError as exc:
+                if not watch or getattr(exc, "sqlite_errorcode", None) not in (
+                    sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED
+                ):
+                    raise
+                click.echo("Database busy. Retrying cleanup in one minute.", err=True)
+            else:
+                if heartbeat is not None:
+                    heartbeat.touch()
+                if removed or not watch:
+                    click.echo(f"Removed {removed} expired secrets.")
             if not watch:
                 return
             time.sleep(60)
