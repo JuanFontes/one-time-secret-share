@@ -10,19 +10,51 @@ use thiserror::Error;
 use time::OffsetDateTime;
 
 const BATCH_SIZE: i64 = 256;
-const TABLES: [(&str, &str); 3] = [
-    (
+
+struct Table {
+    name: &'static str,
+    create: &'static str,
+    create_index: &'static str,
+    delete_expired: &'static str,
+}
+
+// SQLite cannot bind identifiers. Build static SQL from the v1 declarations.
+macro_rules! table {
+    ($name:literal, $columns:literal $(,)?) => {
+        Table {
+            name: $name,
+            create: concat!("CREATE TABLE ", $name, " (", $columns, ")"),
+            create_index: concat!(
+                "CREATE INDEX IF NOT EXISTS ",
+                $name,
+                "_expiry ON ",
+                $name,
+                "(expires_at)"
+            ),
+            delete_expired: concat!(
+                "DELETE FROM ",
+                $name,
+                " WHERE rowid IN (SELECT rowid FROM ",
+                $name,
+                " WHERE expires_at <= ? ORDER BY expires_at LIMIT ?)"
+            ),
+        }
+    };
+}
+
+const TABLES: [Table; 3] = [
+    table!(
         "secrets",
         "id BLOB PRIMARY KEY NOT NULL,
          secret BLOB NOT NULL,
          expires_at INTEGER NOT NULL,
          revoke_hash BLOB UNIQUE",
     ),
-    (
+    table!(
         "submissions",
         "request_hash BLOB PRIMARY KEY NOT NULL, expires_at INTEGER NOT NULL",
     ),
-    (
+    table!(
         "rate_limits",
         "bucket TEXT PRIMARY KEY NOT NULL,
          attempts INTEGER NOT NULL,
@@ -88,21 +120,20 @@ impl Store {
         if !existing.is_empty() && existing.len() != TABLES.len() {
             return Err(StoreError::Schema);
         }
-        for (table, columns) in TABLES {
-            let create = format!("CREATE TABLE {table} ({columns})");
+        for table in TABLES {
             if existing.is_empty() {
-                sqlx::query(&create).execute(&mut *tx).await?;
+                sqlx::query(table.create).execute(&mut *tx).await?;
             } else {
                 let normalize = |s: &str| s.split_ascii_whitespace().collect::<String>();
                 let matches = existing.iter().any(|(name, sql)| {
-                    name == table && normalize(sql).eq_ignore_ascii_case(&normalize(&create))
+                    name == table.name
+                        && normalize(sql).eq_ignore_ascii_case(&normalize(table.create))
                 });
                 if !matches {
                     return Err(StoreError::Schema);
                 }
             }
-            let index = format!("CREATE INDEX IF NOT EXISTS {table}_expiry ON {table}(expires_at)");
-            sqlx::query(&index).execute(&mut *tx).await?;
+            sqlx::query(table.create_index).execute(&mut *tx).await?;
         }
         tx.commit().await?;
         Ok(())
@@ -220,21 +251,17 @@ impl Store {
     pub(crate) async fn cleanup(&self) -> Result<u64, StoreError> {
         let cutoff = OffsetDateTime::now_utc().unix_timestamp();
         let mut removed = 0;
-        for (table, _) in TABLES {
-            let query = format!(
-                "DELETE FROM {table} WHERE rowid IN
-                 (SELECT rowid FROM {table} WHERE expires_at <= ? ORDER BY expires_at LIMIT ?)"
-            );
+        for table in TABLES {
             loop {
                 let mut tx = self.write().await?;
-                let count = sqlx::query(&query)
+                let count = sqlx::query(table.delete_expired)
                     .bind(cutoff)
                     .bind(BATCH_SIZE)
                     .execute(&mut *tx)
                     .await?
                     .rows_affected();
                 tx.commit().await?;
-                if table == "secrets" {
+                if table.name == "secrets" {
                     removed += count;
                 }
                 if count < BATCH_SIZE as u64 {
@@ -342,6 +369,38 @@ mod tests {
             .execute(&mut db)
             .await
             .unwrap();
+    }
+
+    #[tokio::test]
+    async fn missing_primary_key_rejects_the_schema_and_rolls_back_index_creation() {
+        let (dir, store) = database().await;
+        sqlx::query("DROP INDEX secrets_expiry")
+            .execute(&store.pool)
+            .await
+            .unwrap();
+        sqlx::query("DROP TABLE rate_limits")
+            .execute(&store.pool)
+            .await
+            .unwrap();
+        sqlx::query(
+            "CREATE TABLE rate_limits (bucket TEXT NOT NULL, attempts INTEGER NOT NULL,
+                                       expires_at INTEGER NOT NULL)",
+        )
+        .execute(&store.pool)
+        .await
+        .unwrap();
+
+        assert!(matches!(
+            Store::open(&dir.path().join("data.db"), MultiFernet::new(vec![key()])).await,
+            Err(StoreError::Schema)
+        ));
+        let count: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM sqlite_schema WHERE type = 'index' AND name = 'secrets_expiry'",
+        )
+        .fetch_one(&store.pool)
+        .await
+        .unwrap();
+        assert_eq!(count, 0);
     }
 
     #[tokio::test]

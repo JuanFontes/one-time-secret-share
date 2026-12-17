@@ -1,0 +1,40 @@
+name: Rust dependency audit
+
+on:
+  push:
+    branches: [main]
+    paths: &audit-files
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.cargo/audit.toml'
+      - '.github/workflows/audit.yml'
+  pull_request:
+    branches: [main]
+    paths: *audit-files
+  schedule:
+    - cron: '23 8 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify and install cargo-audit
+        working-directory: ${{ runner.temp }}
+        run: |
+          archive=cargo-audit-x86_64-unknown-linux-gnu-v0.23.0
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 10 --max-time 60 \
+            "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.23.0/$archive.tgz" \
+            --output cargo-audit.tgz
+          echo 'b77993532b253fcbf550996d7716465ec3d734d4e74e7f87bfb65a19add0fb59  cargo-audit.tgz' | sha256sum --check
+          tar -xzf cargo-audit.tgz "$archive/cargo-audit"
+          echo "$RUNNER_TEMP/$archive" >> "$GITHUB_PATH"
+      - name: Check Cargo.lock against RustSec advisories
+        run: cargo audit
