@@ -1,6 +1,7 @@
 **
 !Cargo.toml
 !Cargo.lock
+!LICENSE
 !src/*.rs
 !app/templates/*.html
 !app/static/*.css

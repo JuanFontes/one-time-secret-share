@@ -8,6 +8,7 @@ on:
       - 'tests/browser/pages.test.js'
       - 'tests/browser/checks.js'
       - 'tests/browser/package*.json'
+      - 'Cargo.toml'
       - '.github/workflows/pages.yml'
       - 'README.md'
   pull_request:

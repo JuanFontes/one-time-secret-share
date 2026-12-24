@@ -90,24 +90,28 @@
     </section>
     <section id="docker" class="split section" aria-labelledby="docker-title">
       <div>
-        <p class="label">Local setup · v2.0.1</p>
+        <p class="label">Local setup · v2.0.2</p>
         <h2 id="docker-title">Your machine.<br>Your key.</h2>
-        <p>Choose one way to start the Rust server. Docker keeps the database and key in a volume. The Homebrew command stores them in your home directory.</p>
+        <p>Run the prebuilt server from Docker Hub or install it with Homebrew. Docker keeps your database and key in a volume. The Homebrew command stores them in your home directory.</p>
         <a class="text-link" href="https://github.com/JuanFontes/one-time-secret-share#quick-start">Read the setup guide <svg aria-hidden="true"><use href="images/icons.svg#arrow-right"/></svg></a>
+        <a class="text-link" href="https://github.com/JuanFontes/one-time-secret-share#build-with-docker-compose">Build with Docker Compose <svg aria-hidden="true"><use href="images/icons.svg#arrow-right"/></svg></a>
       </div>
       <div>
         <div class="window shell">
           <div class="bar">
-            <span id="docker-label">Docker</span>
+            <span id="docker-label">Docker Hub</span>
             <button type="button" id="copy" aria-labelledby="docker-action docker-label" hidden>
               <svg aria-hidden="true"><use href="images/icons.svg#copy"/></svg><span id="docker-action" aria-live="polite">Copy</span>
             </button>
           </div>
-          <pre tabindex="0" aria-label="Docker startup commands"><code>git clone https://github.com/JuanFontes/one-time-secret-share.git
-cd one-time-secret-share
-./start.sh</code></pre>
+          <pre tabindex="0" aria-label="Docker Hub startup command"><code>docker run -d --name secret-share \
+  -p 127.0.0.1:5050:5050 \
+  -v secret-share-data:/data \
+  --read-only --cap-drop=ALL \
+  --security-opt=no-new-privileges \
+  juanfontes/one-time-secret-share:2.0.2</code></pre>
         </div>
-        <p class="small">Start Docker and run the commands with Git installed. Open <code>127.0.0.1:5050</code> on this computer. Stop with <code>docker compose down</code> to keep the data volume.</p>
+        <p class="small">Run once in Bash, Zsh or WSL. Docker pulls the <a href="https://hub.docker.com/r/juanfontes/one-time-secret-share">AMD64 or ARM64 image</a>. Open <code>127.0.0.1:5050</code>. Stop with <code>docker stop secret-share</code> and restart with <code>docker start secret-share</code>.</p>
         <div id="homebrew">
           <div class="window shell">
             <div class="bar">
