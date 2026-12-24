@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% set closed_message = t('Revocation was not confirmed. The link may still work.', 'A revogação não foi confirmada. O link ainda pode funcionar.') %}
-{% block title %}{{ t('Revocation not confirmed', 'Revogação não confirmada') }}{% endblock %}
+{% set closed_message = 'revokeUncertain' %}
+{% set title = 'revokePending' %}
 {% block content %}
-<p>{{ t('The service is temporarily unavailable. The link may still work.', 'O serviço está temporariamente indisponível. O link ainda pode funcionar.') }}</p>
-<p>{{ t('Keep this tab open. Wait a few seconds, then try again.', 'Mantenha esta aba aberta. Aguarde alguns segundos e tente novamente.') }}</p>
-{{ revoke_form(t('Retry revocation', 'Tentar revogar de novo')) }}
+<p>{{ ui('revokeUnavailable') }}</p>
+<p>{{ ui('keepOpen') }}</p>
+{{ revoke_form('retryRevoke') }}
 {% endblock %}

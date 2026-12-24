@@ -1,12 +1,53 @@
-"use strict";
+// The embedded script starts with the same static messages used by the server.
+const browserLanguage = document.documentElement.lang;
+const languageSelect = document.getElementById("language");
+const languageKey = "secret-share-language";
+const main = document.querySelector("main");
+const onLanguageChange = [];
+let language = browserLanguage;
 
-const language = document.documentElement.lang;
-const t = (en, pt) => language === "pt-BR" ? pt : en;
-
-function setHeading(title) {
-    document.title = `${title} · One-Time Secret Share`;
-    document.querySelector("h1").textContent = title;
+function t(key) {
+    return messages[key][language];
 }
+
+function setHeading(key) {
+    main.dataset.title = key;
+    document.title = `${t(key)} · One-Time Secret Share`;
+    document.querySelector("h1").textContent = t(key);
+}
+
+// Keep the message key with the current state (copy result, QR toggle, etc.).
+function setMessage(element, key) {
+    if (key) element.dataset.i18n = key;
+    else delete element.dataset.i18n;
+    element.textContent = key ? t(key) : "";
+}
+
+function applyLanguage() {
+    language = languageSelect.value === "auto" ? browserLanguage : languageSelect.value;
+    document.documentElement.lang = language;
+    setHeading(main.dataset.title);
+    // Only update explicitly marked UI text. Form values and private fields stay intact.
+    for (const node of document.querySelectorAll("[data-i18n]")) {
+        node.textContent = t(node.dataset.i18n);
+    }
+    for (const node of document.querySelectorAll("[data-label]")) {
+        node.setAttribute("aria-label", t(node.dataset.label));
+    }
+    for (const render of onLanguageChange) render();
+}
+
+try {
+    const saved = localStorage.getItem(languageKey);
+    if (["en", "pt-BR", "es"].includes(saved)) languageSelect.value = saved;
+} catch { /* Storage is optional. */ }
+languageSelect.addEventListener("change", () => {
+    applyLanguage();
+    try {
+        if (languageSelect.value === "auto") localStorage.removeItem(languageKey);
+        else localStorage.setItem(languageKey, languageSelect.value);
+    } catch { /* Keep the choice on this page when storage is disabled. */ }
+});
 
 const editor = document.getElementById("secret");
 const closedPage = document.getElementById("closed");
@@ -29,7 +70,7 @@ function clearFields() {
 function clearPage() {
     clearFields();
     if (closedPage) {
-        setHeading(t("Closed", "Página fechada"));
+        setHeading("closed");
         document.getElementById("content").replaceChildren();
         closedPage.hidden = false;
     }
@@ -61,26 +102,40 @@ if (editor) {
     const error = document.getElementById("secret-error");
     const max = Number(editor.dataset.maxBytes);
     const encoder = new TextEncoder();
-    const numbers = new Intl.NumberFormat(language);
-    const maximum = numbers.format(max);
+    let bytes;
+    let validation;
+    let numbers;
+
+    function renderSize() {
+        const maximum = numbers.format(max);
+        if (bytes === undefined) {
+            size.textContent = t("maxBytes").replace("{max}", maximum);
+            return; // Keep any validation error returned by the server.
+        }
+        size.textContent = `${numbers.format(bytes)} / ${maximum} bytes`;
+        const message = validation ? t(validation).replace("{max}", maximum) : "";
+        if (error.textContent !== message) error.textContent = message;
+    }
+
+    onLanguageChange.push(() => {
+        editor.placeholder = t("placeholder");
+        for (const option of document.getElementById("expire").options) {
+            option.textContent = t("duration" + option.value);
+        }
+        numbers = new Intl.NumberFormat(language);
+        renderSize();
+    });
 
     function validate(submitting) {
         // A textarea's value uses LF, matching the server's newline normalization.
-        const bytes = encoder.encode(editor.value).length;
-        size.textContent = `${numbers.format(bytes)} / ${maximum} bytes`;
-        let message = "";
-        if (bytes > max) {
-            message = t(`Shorten your secret to ${maximum} bytes or fewer.`,
-                `Reduza o segredo para no máximo ${maximum} bytes.`);
-        } else if (editor.value.includes("\0")) {
-            message = t("Remove null characters from your secret.", "Remova os caracteres nulos do segredo.");
-        } else if (submitting && !editor.value.trim()) {
-            message = t("Enter a secret with at least one non-space character.",
-                "Digite um segredo com pelo menos um caractere que não seja um espaço.");
-        }
-        if (error.textContent !== message) error.textContent = message;
-        editor.setAttribute("aria-invalid", String(Boolean(message)));
-        return !message;
+        bytes = encoder.encode(editor.value).length;
+        validation = "";
+        if (bytes > max) validation = "shortenSecret";
+        else if (editor.value.includes("\0")) validation = "removeNull";
+        else if (submitting && !editor.value.trim()) validation = "enterSecret";
+        renderSize();
+        editor.setAttribute("aria-invalid", String(Boolean(validation)));
+        return !validation;
     }
 
     editor.addEventListener("input", () => validate(false));
@@ -120,7 +175,7 @@ if (editor) {
         // Renew only on submit. Keep the draft in this tab until the GET succeeds.
         event.preventDefault();
         editor.readOnly = expiry.disabled = submit.disabled = true;
-        refreshError.textContent = "";
+        setMessage(refreshError);
         try {
             const response = await fetch(form.action, {
                 mode: "same-origin", redirect: "error", cache: "no-store",
@@ -136,8 +191,7 @@ if (editor) {
             started = performance.now();
             opened = Date.now();
         } catch {
-            refreshError.textContent = t("Couldn’t refresh the form. Your draft is still here. Try again.",
-                "Não foi possível atualizar o formulário. Seu rascunho continua aqui. Tente novamente.");
+            setMessage(refreshError, "refreshFailed");
             return;
         } finally {
             editor.readOnly = expiry.disabled = submit.disabled = false;
@@ -161,12 +215,12 @@ if (copyButton) {
     const status = document.getElementById("copy-status");
     copyButton.hidden = false;
     copyButton.addEventListener("click", async () => {
-        status.textContent = "";
+        setMessage(status);
         status.classList.remove("error");
         try {
             if (window.isSecureContext && navigator.clipboard?.writeText) {
                 await navigator.clipboard.writeText(field.value);
-                status.textContent = t("Copied", "Copiado");
+                setMessage(status, "copied");
                 return;
             }
         } catch {
@@ -175,8 +229,7 @@ if (copyButton) {
         field.focus();
         field.select();
         status.classList.add("error");
-        status.textContent = t("Couldn’t copy. Use your device’s Copy command on the selected text.",
-            "Não foi possível copiar. Use o comando Copiar do seu dispositivo no texto selecionado.");
+        setMessage(status, "copyFailed");
     });
 }
 
@@ -187,8 +240,7 @@ if (qrToggle) {
     qrToggle.addEventListener("click", () => {
         qr.hidden = !qr.hidden;
         qrToggle.setAttribute("aria-expanded", String(!qr.hidden));
-        qrToggle.querySelector("span").textContent = qr.hidden
-            ? t("Show QR code", "Mostrar QR Code") : t("Hide QR code", "Ocultar QR Code");
+        setMessage(qrToggle.querySelector("span"), qr.hidden ? "showQR" : "hideQR");
     });
 }
 
@@ -206,7 +258,7 @@ function setupSharing(until) {
     button.hidden = false;
     button.addEventListener("click", async (event) => {
         if (!event.isTrusted || !available()) return;
-        status.textContent = "";
+        setMessage(status);
         status.classList.remove("error");
         button.disabled = true;
         try {
@@ -214,8 +266,7 @@ function setupSharing(until) {
         } catch (error) {
             if (error?.name === "AbortError" || !available()) return;
             status.classList.add("error");
-            status.textContent = t("Couldn’t share. Use Copy link instead.",
-                "Não foi possível compartilhar. Use Copiar link.");
+            setMessage(status, "shareFailed");
         } finally {
             button.disabled = false;
         }
@@ -224,9 +275,6 @@ function setupSharing(until) {
 
 const deadline = document.querySelector("time[data-remaining-ms]");
 if (deadline) {
-    deadline.textContent = new Date(deadline.dateTime).toLocaleString(language, {
-        dateStyle: "medium", timeStyle: "long",
-    });
     const countdown = document.getElementById("remaining");
     countdown.hidden = false;
     // A clock adjustment must never discard the only way to revoke a live link.
@@ -240,12 +288,8 @@ if (deadline) {
         clearFields();
         const message = document.createElement("p");
         message.setAttribute("role", "status");
-        message.textContent = another
-            ? t("The time limit has passed. Create a new link to share again.",
-                "O prazo terminou. Crie outro link para compartilhar de novo.")
-            : t("The time limit has passed. Ask the sender for a new link.",
-                "O prazo terminou. Peça um novo link a quem enviou.");
-        setHeading(t("Link expired", "Link expirado"));
+        setMessage(message, another ? "expiredCreate" : "expiredAsk");
+        setHeading("linkExpired");
         content.replaceChildren(message);
         if (another) content.append(another);
         if (hadFocus) {
@@ -265,9 +309,8 @@ if (deadline) {
         const ticks = Math.ceil(remaining / unit);
         const major = Math.floor(ticks / 60);
         const minor = ticks % 60;
-        countdown.textContent = hours ? t(`${major} hr ${minor} min left`, `${major} h ${minor} min restantes`)
-            : major ? t(`${major} min ${minor} sec left`, `${major} min ${minor} s restantes`)
-            : t(`${minor} sec left`, minor === 1 ? "1 s restante" : `${minor} s restantes`);
+        const key = hours ? "hoursLeft" : major ? "minutesLeft" : minor === 1 ? "secondLeft" : "secondsLeft";
+        countdown.textContent = t(key).replace("{major}", major).replace("{minor}", minor);
 
         // Hidden tabs only need the final deadline. Refresh immediately on return.
         const next = remaining - (ticks - 1) * unit;
@@ -275,6 +318,15 @@ if (deadline) {
     }
     document.addEventListener("visibilitychange", updateDeadline);
     window.addEventListener("pagehide", () => clearTimeout(timer));
-    updateDeadline();
+    onLanguageChange.push(() => {
+        if (!deadline.isConnected) return;
+        deadline.textContent = new Date(deadline.dateTime).toLocaleString(language, {
+            dateStyle: "medium", timeStyle: "long",
+        });
+        updateDeadline();
+    });
     setupSharing(until);
 }
+
+applyLanguage();
+languageSelect.parentElement.hidden = false;

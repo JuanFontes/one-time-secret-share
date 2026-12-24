@@ -17,7 +17,8 @@ test('HTML uses the preferred supported language, including error pages', async 
             ['pt;q=0', 'en'],
             ['pt-invalid!;q=1,pt;q=bad', 'en'],
             ['pt;q=1e0,pt;q=0.1234', 'en'],
-            ['es,fr', 'en'],
+            ['es-MX,fr', 'es'],
+            ['de,fr', 'en'],
             ['', 'en'],
         ]) {
             const headers = { 'accept-language': accept };
@@ -26,7 +27,8 @@ test('HTML uses the preferred supported language, including error pages', async 
             assert.equal(page.headers['content-language'], language, accept);
             assert.equal(page.headers.vary, 'Accept-Language');
             assert.ok(page.html.includes(`lang="${language}"`));
-            assert.ok(page.html.includes(language === 'pt-BR' ? 'Link indisponível' : 'Link unavailable'));
+            const title = { en: 'Link unavailable', 'pt-BR': 'Link indisponível', es: 'Enlace no disponible' };
+            assert.ok(page.html.includes(title[language]));
             assert.equal(page.headers['set-cookie'], undefined);
         }
         const headers = { 'accept-language': 'pt' };
@@ -41,6 +43,84 @@ test('HTML uses the preferred supported language, including error pages', async 
         assert.ok(invalid.html.includes('Formulário indisponível'));
         assert.equal((await request('/healthz', { headers })).html, 'ok\n');
         assert.equal((await request('/static/app.js', { headers })).headers['content-language'], undefined);
+    });
+});
+
+test('switching languages keeps the draft, one-time URL and original countdown', async t => {
+    const browser = await openBrowser(t);
+    await serve(await workspace(t), async ({ origin }) => {
+        const page = await browser.newPage({ locale: 'es-MX', viewport: { width: 320, height: 820 } });
+        page.setDefaultTimeout(3500);
+        await page.clock.install();
+        const requests = [];
+        page.on('request', req => requests.push(req.method()));
+        await page.goto(origin);
+        const select = page.locator('#language');
+        await heading(page, 'Compartir un secreto');
+        assert.equal(await select.inputValue(), 'auto');
+        await page.locator('#secret').fill(sample);
+        await page.locator('#expire').selectOption('1');
+        const before = requests.length;
+        await select.selectOption('pt-BR');
+        await heading(page, 'Compartilhar um segredo');
+        assert.equal(await page.locator('#secret').inputValue(), sample);
+        assert.equal(await page.locator('#expire').inputValue(), '1');
+        assert.equal(await page.locator('html').getAttribute('lang'), 'pt-BR');
+        const picker = await select.boundingBox();
+        const theme = await page.locator('#theme').boundingBox();
+        assert.equal(picker.y, theme.y);
+        assert.ok(picker.x + picker.width < theme.x);
+        assert.equal(requests.length, before);
+        await checkPage(page);
+        await click(page, 'Criar link');
+        await heading(page, 'Link pronto');
+        const link = await page.locator('#secret-url').inputValue();
+        const deadline = await page.locator('time').getAttribute('datetime');
+        await page.clock.fastForward(35000);
+        await select.selectOption('en');
+        await heading(page, 'Link ready');
+        assert.equal(await page.locator('#secret-url').inputValue(), link);
+        assert.equal(await page.locator('time').getAttribute('datetime'), deadline);
+        assert.deepEqual(await page.evaluate(() => Object.values(localStorage)), ['en']);
+        await select.selectOption('auto');
+        await heading(page, 'Enlace listo');
+        assert.equal(await page.evaluate(() => localStorage.length), 0);
+        assert.equal(page.url(), origin + '/closed');
+        assert.equal(requests.filter(method => method === 'POST').length, 1);
+        await page.clock.fastForward(26000);
+        await heading(page, 'Enlace caducado');
+        await select.selectOption('pt-BR');
+        await heading(page, 'Link expirado');
+        assert.equal(await page.locator('#secret-url, [name="revoke_token"]').count(), 0);
+    });
+});
+
+test('changing the language after reveal never submits again or translates the message', async t => {
+    const browser = await openBrowser(t);
+    await serve(await workspace(t), async ({ origin, create }) => {
+        const text = 'Link ready · Secreto revelado <span data-i18n="secret">sample</span>';
+        const { path } = await create(text);
+        const page = await browser.newPage({ locale: 'en-US', colorScheme: 'dark' });
+        page.setDefaultTimeout(3500);
+        await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
+            get() { throw new DOMException('Storage disabled', 'SecurityError'); },
+        }));
+        await page.goto(origin + path);
+        const select = page.locator('#language');
+        await select.selectOption('es');
+        await click(page, 'Revelar secreto');
+        await heading(page, 'Secret revealed');
+        const requests = [];
+        page.on('request', req => requests.push(req.method()));
+        await select.selectOption('es');
+        await heading(page, 'Secreto revelado');
+        assert.equal(await page.locator('#secretText').inputValue(), text);
+        await checkPage(page);
+        assert.deepEqual(requests, []);
+        await page.goto(origin + path);
+        await select.selectOption('es');
+        await heading(page, 'Enlace no disponible');
+        assert.equal(await page.locator('form, textarea').count(), 0);
     });
 });
 

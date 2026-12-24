@@ -160,59 +160,14 @@ impl App {
 
     fn error(&self, language: Language, status: Status) -> Response {
         let (title, message) = match status.as_u16() {
-            403 => (
-                language.text("Form unavailable", "Formulário indisponível"),
-                language.text(
-                    "Reopen the original page with cookies enabled and try again.",
-                    "Ative os cookies, abra a página original de novo e tente novamente.",
-                ),
-            ),
-            404 => (
-                language.text("Link unavailable", "Link indisponível"),
-                language.text(
-                    "This link is invalid, expired, revoked or already used. Ask the sender for a new link.",
-                    "Este link é inválido, expirou, foi revogado ou já foi usado. Peça um novo link a quem enviou.",
-                ),
-            ),
-            409 => (
-                language.text("Already submitted", "Formulário já enviado"),
-                language.text(
-                    "This form already created a link. No additional link was created.",
-                    "Este formulário já gerou um link. Nenhum outro link foi criado.",
-                ),
-            ),
-            413 => (
-                language.text("Message too large", "Mensagem muito grande"),
-                language.text(
-                    "Shorten the message to 16,384 UTF-8 bytes or fewer.",
-                    "Reduza a mensagem para no máximo 16.384 bytes em UTF-8.",
-                ),
-            ),
-            429 => (
-                language.text("Too many requests", "Muitas solicitações"),
-                language.text(
-                    "Wait one minute before trying again.",
-                    "Aguarde um minuto antes de tentar novamente.",
-                ),
-            ),
-            503 => (
-                language.text("Temporarily unavailable", "Serviço temporariamente indisponível"),
-                language.text(
-                    "Please wait and try the original link again.",
-                    "Aguarde e tente abrir o link original novamente.",
-                ),
-            ),
-            500.. => (
-                language.text("Something went wrong", "Algo deu errado"),
-                language.text("Please try again later.", "Tente novamente mais tarde."),
-            ),
-            _ => (
-                language.text("Invalid request", "Solicitação inválida"),
-                language.text(
-                    "Check the address and try again.",
-                    "Confira o endereço e tente novamente.",
-                ),
-            ),
+            403 => ("formUnavailable", "reopen"),
+            404 => ("linkUnavailable", "invalidLink"),
+            409 => ("alreadySubmitted", "duplicate"),
+            413 => ("tooLarge", "shorten"),
+            429 => ("tooMany", "waitMinute"),
+            503 => ("unavailable", "waitRetry"),
+            500.. => ("somethingWrong", "tryLater"),
+            _ => ("invalidRequest", "checkAddress"),
         };
         self.error_page(language, status, title, message)
     }
@@ -233,7 +188,11 @@ impl App {
             status,
             page.unwrap_or_else(|_| {
                 language
-                    .text("Request failed", "Falha na solicitação")
+                    .text(
+                        "Request failed",
+                        "Falha na solicitação",
+                        "Error en la solicitud",
+                    )
                     .into_response()
             }),
         )
@@ -321,34 +280,18 @@ async fn create(
     app.limit(&app.signer.bucket("create", addr.ip()), app.creations)
         .await?;
     let expire = form.expire.as_deref().unwrap_or("10");
-    let (minutes, label) = match expire {
-        "1" => (1, browser.language.text("1 minute", "1 minuto")),
-        "10" => (10, browser.language.text("10 minutes", "10 minutos")),
-        "60" => (60, browser.language.text("1 hour", "1 hora")),
-        "1440" => (1440, browser.language.text("1 day", "1 dia")),
+    let minutes = match expire {
+        "1" => 1,
+        "10" => 10,
+        "60" => 60,
+        "1440" => 1440,
         _ => {
-            return app.editor(
-                &browser,
-                "10",
-                browser.language.text(
-                    "Choose a listed expiration time.",
-                    "Escolha uma das opções de validade.",
-                ),
-                "expire",
-            );
+            return app.editor(&browser, "10", "chooseExpiration", "expire");
         }
     };
     let text = form.secret.replace("\r\n", "\n").replace('\r', "\n");
     if text.trim().is_empty() || text.contains('\0') {
-        return app.editor(
-            &browser,
-            expire,
-            browser.language.text(
-                "Enter a nonblank message without null characters.",
-                "Digite um segredo que não esteja em branco e não contenha caracteres nulos.",
-            ),
-            "secret",
-        );
+        return app.editor(&browser, expire, "nonblank", "secret");
     }
     if text.len() > MAX_BYTES {
         return Err(Status::PAYLOAD_TOO_LARGE);
@@ -366,7 +309,7 @@ async fn create(
         context! {
             secret_url => format!("{}/secret/{key}", app.origin.base),
             local_only => app.origin.local_only,
-            expire_label => label,
+            expire,
             form_token => app.signer.issue(&browser.session, &format!("revoke:{revoke_token}"), now()),
             revoke_token,
             ..deadline_context(deadline)?,
@@ -435,13 +378,8 @@ async fn revoke(
         Ok(false) => Ok(app.error_page(
             browser.language,
             Status::NOT_FOUND,
-            browser
-                .language
-                .text("Link unavailable", "Link indisponível"),
-            browser.language.text(
-                "This link may have expired, been revoked or already been used.",
-                "Este link pode ter expirado, sido revogado ou já ter sido usado.",
-            ),
+            "linkUnavailable",
+            "revokeMissing",
         )),
         Err(StoreError::Database(_)) => {
             // Reuse the verified form without extending its original lifetime.

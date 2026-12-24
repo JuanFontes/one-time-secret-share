@@ -37,7 +37,7 @@ docker run -d --name secret-share \
   -v secret-share-data:/data \
   --read-only --cap-drop=ALL \
   --security-opt=no-new-privileges \
-  juanfontes/one-time-secret-share:2.2.0
+  juanfontes/one-time-secret-share:2.3.0
 ```
 
 Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `docker stop secret-share` and start again with `docker start secret-share`.
@@ -82,8 +82,8 @@ Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `do
 - **Four expiration options.** Choose 1 minute, 10 minutes, 1 hour or 1 day. Revoke a pending link at any time.
 - **Preview before revealing.** Ordinary `GET` and `HEAD` requests leave the link intact. A client that submits the reveal form can consume it.
 - **Recipient countdown.** Check the [time left](docs/guide.md#expiration-and-revocation) before revealing a message. The deadline tells anyone with the URL that the link was pending when the page loaded.
-- **English and Brazilian Portuguese.** Each person sees the app in their browser’s preferred supported language. [See the Portuguese interface in dark mode](website/images/pt-br-dark.jpg).
-- **Light and dark themes.** Follow the system or choose a theme in the header. Only the theme preference goes into local storage.
+- **Three languages.** The app follows your browser by default. Choose English, [Português (Brasil)](website/images/pt-br-dark.jpg) or [Español](website/images/es-light.jpg) next to the theme. Switching keeps your draft and countdown intact. Each recipient chooses independently.
+- **Light and dark themes.** Follow the system or choose a theme in the header. Only [language and theme preferences](docs/guide.md#language-and-theme) go into local storage.
 - **Local diagnostics.** Run [`secret-share doctor`](docs/guide.md#diagnose-an-installation) with the same settings as the server to check readiness, storage, keys and link configuration.
 - **Self-contained server.** The executable includes the web interface and SQLite. It generates a local encryption key on first start.
 

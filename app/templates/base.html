@@ -1,3 +1,9 @@
+{% macro t(key) -%}{{ messages[key][lang | default('en')] if key in messages else key }}{%- endmacro %}
+
+{% macro ui(key) -%}
+<span data-i18n="{{ key }}">{{ t(key) }}</span>
+{%- endmacro %}
+
 {% macro icon(name) -%}
 <svg class="icon" width="20" height="20" aria-hidden="true" focusable="false">
     <use href="/static/icons.svg#{{ name }}"></use>
@@ -5,7 +11,7 @@
 {%- endmacro %}
 
 {% macro deadline_utc(date) -%}
-    {%- if lang == 'pt-BR' -%}
+    {%- if lang in ['pt-BR', 'es'] -%}
         {{ date[8:10] }}/{{ date[5:7] }}/{{ date[:4] }} {{ date[11:19] }} UTC
     {%- else -%}
         {{ date[:19] | replace('T', ' ') }} UTC
@@ -17,16 +23,16 @@
     {{ icon('clock') }}
     <span>
         <span id="remaining" role="timer" aria-live="off"{% if not label %} hidden{% endif %}>{{ label }}</span>
-        {{ t('Expires', 'Expira em') }} <time datetime="{{ expires_at }}" data-remaining-ms="{{ remaining_ms }}">{{ deadline_utc(expires_at) }}</time>
+        {{ ui('expires') }} <time datetime="{{ expires_at }}" data-remaining-ms="{{ remaining_ms }}">{{ deadline_utc(expires_at) }}</time>
     </span>
 </p>
 {%- endmacro %}
 
 {% macro sender_guidance(message) -%}
 {% if local_only %}
-<p class="local-notice" role="note"><strong>{{ t('Local mode', 'Modo local') }}</strong> {{ t('One-time links work only on this device.', 'Os links de uso único só funcionam neste dispositivo.') }}</p>
+<p class="local-notice" role="note"><strong>{{ ui('local') }}</strong> {{ ui('localOnly') }}</p>
 {% else %}
-<p>{{ message }}</p>
+<p>{{ ui(message) }}</p>
 {% endif %}
 {%- endmacro %}
 
@@ -34,17 +40,17 @@
 <form action="/revoke" method="post" autocomplete="off">
     <input type="hidden" name="form_token" value="{{ form_token }}">
     <input type="hidden" name="revoke_token" value="{{ revoke_token }}">
-    <button type="submit" class="button">{{ label }}</button>
+    <button type="submit" class="button">{{ ui(label) }}</button>
 </form>
 {%- endmacro %}
 
 {% macro copy_control(target, label) -%}
 <button type="button" class="button primary" data-copy="{{ target }}" hidden>
-    {{ icon('copy') }} {{ label }}
+    {{ icon('copy') }} {{ ui(label) }}
 </button>
 <p class="hint" id="copy-status" role="status" aria-live="polite"></p>
 <noscript>
-    <p class="hint">{{ t('Select the text above and use your device’s Copy command.', 'Selecione o texto acima e use o comando Copiar do seu dispositivo.') }}</p>
+    <p class="hint">{{ ui('manualCopy') }}</p>
 </noscript>
 {%- endmacro %}
 <!doctype html>
@@ -52,7 +58,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}{% endblock %} · One-Time Secret Share</title>
+    <title>{{ t(title) }} · One-Time Secret Share</title>
     <link rel="icon" type="image/svg+xml" href="/static/mark.svg">
     <link rel="stylesheet" href="/static/styles.css">
     <link rel="stylesheet" id="dark-theme" href="/static/dark.css" media="(prefers-color-scheme: dark)">
@@ -63,25 +69,35 @@
     <header class="brand">
         <img src="/static/mark.svg" alt="" width="36" height="36">
         <span>One-Time Secret Share</span>
+        <div class="select language" hidden>
+            {{ icon('globe') }}
+            <select id="language" aria-label="{{ t('language') }}" data-label="language" autocomplete="off">
+                <option value="auto" data-i18n="browser">{{ t('browser') }}</option>
+                <option value="pt-BR" lang="pt-BR">Português (Brasil)</option>
+                <option value="es" lang="es">Español</option>
+                <option value="en" lang="en">English</option>
+            </select>
+            {{ icon('chevron') }}
+        </div>
         <div class="select theme" hidden>
             {{ icon('contrast') }}
-            <select id="theme" aria-label="{{ t('Theme', 'Tema') }}" autocomplete="off">
-                <option value="auto">{{ t('System', 'Sistema') }}</option>
-                <option value="light">{{ t('Light', 'Claro') }}</option>
-                <option value="dark">{{ t('Dark', 'Escuro') }}</option>
+            <select id="theme" aria-label="{{ t('theme') }}" data-label="theme" autocomplete="off">
+                <option value="auto" data-i18n="system">{{ t('system') }}</option>
+                <option value="light" data-i18n="light">{{ t('light') }}</option>
+                <option value="dark" data-i18n="dark">{{ t('dark') }}</option>
             </select>
             {{ icon('chevron') }}
         </div>
     </header>
-    <main>
-        <h1>{{ self.title() }}</h1>
+    <main data-title="{{ title }}">
+        <h1>{{ t(title) }}</h1>
         <div id="content">
             {% block content %}{% endblock %}
         </div>
         {% if closed_message %}
         <div id="closed" hidden data-closed-url="/closed">
-            <p>{{ closed_message }}</p>
-            <a class="action" href="/">{{ t('Create a secret', 'Criar um segredo') }}</a>
+            <p>{{ ui(closed_message) }}</p>
+            <a class="action" href="/">{{ ui('createSecret') }}</a>
         </div>
         {% endif %}
     </main>

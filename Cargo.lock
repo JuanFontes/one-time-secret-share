@@ -1118,7 +1118,7 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
 name = "secret-share"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -1129,6 +1129,7 @@ dependencies = [
  "minijinja",
  "qrcode",
  "serde",
+ "serde_json",
  "sha2 0.11.3",
  "sqlx",
  "tempfile",

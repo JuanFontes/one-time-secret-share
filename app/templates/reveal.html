@@ -1,19 +1,19 @@
 {% extends "base.html" %}
-{% block title %}{% if refresh %}{{ t('Refresh your preview', 'Atualize a prévia') }}{% else %}{{ t('One-time access', 'Acesso único') }}{% endif %}{% endblock %}
+{% set title = 'refreshTitle' if refresh else 'oneTimeAccess' %}
 {% block content %}
 {% if refresh %}
-<p>{{ t('This form is no longer valid. Make sure cookies are enabled, then refresh the preview.', 'Este formulário perdeu a validade. Confira se os cookies estão ativados e atualize a prévia.') }}</p>
+<p>{{ ui('refreshReason') }}</p>
 <form method="get">
-    <button type="submit" class="button primary">{{ t('Refresh preview', 'Atualizar prévia') }}</button>
+    <button type="submit" class="button primary">{{ ui('refreshPreview') }}</button>
 </form>
-<p class="hint">{{ t('Refreshing won’t reveal the secret or extend the link’s lifetime.', 'Atualizar a prévia não revela o segredo nem prolonga a validade do link.') }}</p>
+<p class="hint">{{ ui('refreshHint') }}</p>
 {% else %}
-<p>{{ t('Revealing the secret uses the link. Save what you need before you reload or leave the page.', 'Ao revelar o segredo, você usa o link. Salve o que precisar antes de recarregar ou sair da página.') }}</p>
+<p>{{ ui('revealWarning') }}</p>
 {% if expires_at %}{{ link_deadline() }}{% endif %}
 <form method="post" autocomplete="off">
     <input type="hidden" name="form_token" value="{{ form_token }}">
-    <button type="submit" class="button primary">{{ icon('eye') }} {{ t('Reveal secret', 'Revelar segredo') }}</button>
+    <button type="submit" class="button primary">{{ icon('eye') }} {{ ui('revealSecret') }}</button>
 </form>
-<p class="hint">{{ t('If the connection drops during the reveal, you may need a new link from the sender.', 'Se a conexão cair ao revelar o segredo, talvez você precise pedir um novo link a quem enviou.') }}</p>
+<p class="hint">{{ ui('revealHint') }}</p>
 {% endif %}
 {% endblock %}
