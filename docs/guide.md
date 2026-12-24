@@ -207,13 +207,13 @@ node --test tests/http.test.mjs
 
 ### Upgrade checks
 
-The Linux x86_64 job verifies the SHA-256 digest of the v2.1.1 release before running it. The [upgrade test](../tests/upgrade.test.mjs) creates disposable links, stops the released server and starts the candidate on the same temporary data. It checks that pending links work once, used and revoked links stay unavailable, signed forms still work and duplicate submissions stay blocked.
+The Linux x86_64 job verifies the SHA-256 digest of the v2.2.0 release before running it. The [upgrade test](../tests/upgrade.test.mjs) creates disposable links, stops the released server and starts the candidate on the same temporary data. It checks that pending links work once, used and revoked links stay unavailable, signed forms still work and duplicate submissions stay blocked.
 
 To repeat the check locally, [download and verify](#download-a-release) the release for your platform. Use the extracted executable and a fresh candidate build.
 
 ```sh
 cargo build --locked
-PREVIOUS_SECRET_SHARE_BINARY=/path/to/v2.1.1/secret-share \
+PREVIOUS_SECRET_SHARE_BINARY=/path/to/v2.2.0/secret-share \
   SECRET_SHARE_BINARY=target/debug/secret-share node --test tests/upgrade.test.mjs
 ```
 
