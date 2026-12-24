@@ -7,15 +7,12 @@ Send a link that expires after one reveal or when its timer runs out.<br>
 Self-host the web app in one container or run a single executable.</p>
 
 <p>
-  <a href="https://hub.docker.com/r/juanfontes/one-time-secret-share"><img src="https://img.shields.io/badge/Docker-Hub-1769C2?style=for-the-badge&amp;logo=docker&amp;logoColor=white" alt="Docker Hub image"></a>
-  <a href="#homebrew"><img src="https://img.shields.io/badge/Homebrew-Install-FBB040?style=for-the-badge&amp;logo=homebrew&amp;logoColor=black" alt="Install with Homebrew"></a>
-  <a href="#tech-stack"><img src="https://img.shields.io/badge/Rust-Axum-B74928?style=for-the-badge&amp;logo=rust&amp;logoColor=white" alt="Rust and Axum"></a>
-</p>
-
-<p>
-  <a href="https://github.com/JuanFontes/one-time-secret-share/releases/latest"><img src="https://img.shields.io/github/v/release/JuanFontes/one-time-secret-share?style=flat-square&amp;label=Release&amp;color=16735B" alt="Latest release"></a>
-  <a href="https://github.com/JuanFontes/one-time-secret-share/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/JuanFontes/one-time-secret-share/ci.yml?branch=main&amp;style=flat-square&amp;label=CI&amp;logo=githubactions&amp;logoColor=white" alt="CI on main"></a>
-  <a href="https://hub.docker.com/r/juanfontes/one-time-secret-share/tags"><img src="https://img.shields.io/docker/image-size/juanfontes/one-time-secret-share/latest?style=flat-square&amp;label=Image&amp;logo=docker&amp;logoColor=white&amp;color=1769C2" alt="Compressed Docker image size"></a>
+  <a href="https://hub.docker.com/r/juanfontes/one-time-secret-share"><img src="https://img.shields.io/badge/Docker_Hub-1769C2?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Docker Hub image"></a>
+  <a href="#homebrew"><img src="https://img.shields.io/badge/Homebrew-FBB040?style=flat-square&amp;logo=homebrew&amp;logoColor=black" alt="Install with Homebrew"></a>
+  <a href="#tech-stack"><img src="https://img.shields.io/badge/Rust-Axum-B74928?style=flat-square&amp;logo=rust&amp;logoColor=white" alt="Rust and Axum"></a>
+  <a href="https://github.com/JuanFontes/one-time-secret-share/releases/latest"><img src="https://img.shields.io/github/v/release/JuanFontes/one-time-secret-share?style=flat-square&amp;label=&amp;color=16735B&amp;logo=github&amp;logoColor=white" alt="Latest release"></a>
+  <a href="https://github.com/JuanFontes/one-time-secret-share/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/JuanFontes/one-time-secret-share/ci.yml?branch=main&amp;style=flat-square&amp;label=CI" alt="CI on main"></a>
+  <a href="https://hub.docker.com/r/juanfontes/one-time-secret-share/tags"><img src="https://img.shields.io/docker/image-size/juanfontes/one-time-secret-share/latest?style=flat-square&amp;label=Size&amp;color=1769C2" alt="Compressed Docker image size"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-16735B?style=flat-square" alt="MIT license"></a>
 </p>
 
@@ -25,14 +22,14 @@ Self-host the web app in one container or run a single executable.</p>
   <a href="#installation">Install</a> ·
   <a href="https://github.com/JuanFontes/one-time-secret-share/releases/latest">Downloads</a> ·
   <a href="#privacy-and-limits">Privacy</a> ·
-  <a href="docs/guide.md">Developer guide</a>
+  <a href="docs/guide.md">Guide</a>
 </p>
 
 </div>
 
 ## Quick start
 
-Start Docker Desktop or Docker Engine, then run this once in Bash, Zsh or WSL. Docker pulls the [prebuilt image](https://hub.docker.com/r/juanfontes/one-time-secret-share) and starts the server in the background.
+With Docker running, paste this command into Bash, Zsh or WSL. It starts the [prebuilt image](https://hub.docker.com/r/juanfontes/one-time-secret-share) in the background.
 
 ```sh
 docker run -d --name secret-share \
