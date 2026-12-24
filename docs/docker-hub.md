@@ -16,7 +16,7 @@ docker run -d --name secret-share \
   -v secret-share-data:/data \
   --read-only --cap-drop=ALL \
   --security-opt=no-new-privileges \
-  juanfontes/one-time-secret-share:2.0.3
+  juanfontes/one-time-secret-share:2.1.0
 ```
 
 Open **[http://127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `docker stop secret-share` and restart with `docker start secret-share`.
@@ -33,6 +33,8 @@ Open **[http://127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop w
 2. Copy the link into another tab. Refresh the confirmation screen. Ordinary link previews and page loads leave the message available.
 3. Select **Reveal secret** and copy the message. Try to reveal it again. You’ll see **Link unavailable**.
 
+On a reachable HTTPS installation, choose **Show QR code** and scan it on another device. The QR contains the one-time link and requires JavaScript to display. If the preview form times out, choose **Refresh preview** before revealing. Refreshing keeps the original deadline.
+
 Keep the sender’s **Link ready** tab open to see the countdown and revoke the link before it is used. If revocation cannot be confirmed, wait a few seconds and choose **Retry revocation** in the same tab.
 
 ## Docker Compose
@@ -42,7 +44,7 @@ For a fresh Compose setup, save this as `compose.yaml` in an empty folder. It us
 ```yaml
 services:
   web:
-    image: juanfontes/one-time-secret-share:2.0.3
+    image: juanfontes/one-time-secret-share:2.1.0
     ports:
       - "127.0.0.1:5050:5050"
     volumes:
@@ -66,11 +68,14 @@ docker compose up -d --wait
 | Task | Docker run | Docker Compose |
 | --- | --- | --- |
 | Check readiness | `docker exec secret-share secret-share check` | `docker compose exec web secret-share check` |
+| Diagnose the installation | `docker exec secret-share secret-share doctor` | `docker compose exec web secret-share doctor` |
 | View logs | `docker logs --tail 50 secret-share` | `docker compose logs --tail 50 web` |
 | Stop | `docker stop secret-share` | `docker compose stop` |
 | Start again | `docker start secret-share` | `docker compose start` |
 
 A successful `check` exits silently. Run it inside the container so the command matches the server version. Docker also checks `/healthz` automatically.
+
+Run [`doctor`](https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md#diagnose-an-installation) to inspect the service, volume, key configuration and origin. A local-only warning is expected for the quick start. The report omits keys and links.
 
 ## Configuration
 
@@ -93,7 +98,7 @@ A successful `check` exits silently. Run it inside the container so the command 
 
 ## Tags and upgrades
 
-Use **`2.0.3`** to pin this release or **`latest`** to follow the newest published image. Docker selects the Linux build for your CPU, including ARM64 on Apple silicon. Each compressed image is about 7 MiB.
+Use **`2.1.0`** to pin this release or **`latest`** to follow the newest published image. Docker selects the Linux build for your CPU, including ARM64 on Apple silicon. Each compressed image is about 7 MiB.
 
 - **Docker run** users can [replace the container](https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md#docker-hub) using the new tag and the original volume.
 - **Compose** users can update the tag, run `docker compose pull` and then `docker compose up -d --wait` from the same folder. Keep the volume. The `--volumes` flag on `docker compose down` deletes it.

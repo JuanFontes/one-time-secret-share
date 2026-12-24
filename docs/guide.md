@@ -11,7 +11,7 @@ Use the [quick start](../README.md#quick-start) to run the [prebuilt image](http
 - **Check readiness.** Run `docker exec secret-share secret-share check`. Success is silent. If it fails, inspect `docker logs --tail 50 secret-share`.
 - **Restart.** Run `docker stop secret-share` and then `docker start secret-share`. The container keeps its original image and settings.
 - **Change ports.** In the quick start, replace `-p 127.0.0.1:5050:5050` with `-e PORT=5051 -p 127.0.0.1:5051:5051`. Open [127.0.0.1:5051](http://127.0.0.1:5051). Keep the host and container ports equal for local links.
-- **Upgrade.** Pull the desired tag first, for example `docker pull juanfontes/one-time-secret-share:2.0.3`. Confirm the current container uses the named volume with `docker inspect secret-share --format '{{json .Mounts}}'`. Stop it, remove only the stopped container with `docker rm secret-share` and repeat the quick start with the new tag, the same volume and any custom options. Pulling an image alone leaves the running version unchanged.
+- **Upgrade.** Pull the desired tag first, for example `docker pull juanfontes/one-time-secret-share:2.1.0`. Confirm the current container uses the named volume with `docker inspect secret-share --format '{{json .Mounts}}'`. Stop it, remove only the stopped container with `docker rm secret-share` and repeat the quick start with the new tag, the same volume and any custom options. Pulling an image alone leaves the running version unchanged.
 
 ### Docker Compose
 

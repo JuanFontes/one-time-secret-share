@@ -37,7 +37,7 @@ docker run -d --name secret-share \
   -v secret-share-data:/data \
   --read-only --cap-drop=ALL \
   --security-opt=no-new-privileges \
-  juanfontes/one-time-secret-share:2.0.3
+  juanfontes/one-time-secret-share:2.1.0
 ```
 
 Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `docker stop secret-share` and start again with `docker start secret-share`.
@@ -51,6 +51,7 @@ Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `do
 | Task | Command |
 | --- | --- |
 | Check readiness | `docker exec secret-share secret-share check` |
+| [Diagnose the installation](docs/guide.md#diagnose-an-installation) | `docker exec secret-share secret-share doctor` |
 | View logs | `docker logs --tail 50 secret-share` |
 | Stop | `docker stop secret-share` |
 | Start again | `docker start secret-share` |
@@ -71,6 +72,8 @@ Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `do
 2. **Preview.** Choose **Copy link** and open it in a second tab. Refresh the confirmation screen. The message stays hidden.
 3. **Reveal.** Select **Reveal secret** and copy the text before leaving. Reopen the link and try to reveal it again. You’ll see **Link unavailable**.
 
+**Opening on your phone?** With [HTTPS configured](docs/guide.md#open-a-link-on-a-phone), choose **Show QR code** on the sender’s screen. Scan it to open the preview. Treat the QR code like the link itself. The button requires JavaScript and stays hidden in local mode.
+
 **Changed your mind?** Keep the **Link ready** tab open and watch the countdown. Choose **Revoke link** and then **Confirm revocation**. If the server cannot confirm, wait a few seconds and choose **Retry revocation**. Closing the tab leaves an unused link active until it expires.
 
 ## Features
@@ -78,6 +81,7 @@ Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `do
 - **One successful reveal.** If two people submit the reveal form at the same time, only one gets the message.
 - **Four expiration options.** Choose 1 minute, 10 minutes, 1 hour or 1 day. Revoke a pending link at any time.
 - **Preview before revealing.** Ordinary `GET` and `HEAD` requests leave the link intact. A client that submits the reveal form can consume it.
+- **Local diagnostics.** Run [`secret-share doctor`](docs/guide.md#diagnose-an-installation) with the same settings as the server to check readiness, storage, keys and link configuration.
 - **Self-contained server.** The executable includes the web interface and SQLite. It generates a local encryption key on first start.
 
 ## Installation
@@ -208,6 +212,7 @@ If port 5050 is busy, use `PORT=5051 ./start.sh` in the repository and open [127
 | --- | --- |
 | How much text fits? | Up to **16,384 UTF-8 bytes**. The app normalizes line endings to LF, preserves surrounding whitespace and rejects blank messages and null characters. |
 | What if I leave the editor open? | With JavaScript, the editor refreshes an aging form before sending. If the refresh fails, your draft stays in the tab for another attempt. Without JavaScript, submit within 30 minutes of opening the form. |
+| What if I leave the preview open? | After 30 minutes the form can expire before the link does. Choose **Refresh preview**, then **Reveal secret**. Refreshing leaves the message untouched and keeps the original deadline. |
 | What if the connection drops? | A decryption or commit failure rolls back deletion. If the connection drops after the commit, you may need a new link even if you never saw the text. |
 | When does expired data disappear? | Expiration blocks retrieval immediately. The server checks once a minute and deletes expired rows in batches. Downtime, database contention and backups can extend retention. |
 | What stays on my device? | Responses use `no-store`. The script clears sensitive fields on exit and replaces result and reveal history entries. Copies can remain in clipboards, screenshots, extensions and backups. |
@@ -228,4 +233,4 @@ For a pull request, follow the [development guide](docs/guide.md#development-and
 
 ## License
 
-[MIT](LICENSE). The bundled icons come from Lucide Static 1.94.0. See the [Lucide and Feather license notices](app/static/lucide-license.txt).
+[MIT](LICENSE). The server uses [qrcode](app/static/qrcode-license.txt) to draw one-time URLs locally. The bundled icons come from Lucide Static 1.94.0. See the [Lucide and Feather license notices](app/static/lucide-license.txt).
