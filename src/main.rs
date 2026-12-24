@@ -1,5 +1,6 @@
 mod auth;
 mod config;
+mod doctor;
 mod store;
 mod views;
 mod web;
@@ -10,6 +11,7 @@ use config::Options;
 use std::{
     io::{Read, Write},
     net::{Ipv4Addr, SocketAddr, TcpStream},
+    process::ExitCode,
     time::{Duration, Instant},
 };
 use store::Store;
@@ -95,10 +97,22 @@ fn healthy_response(response: &str) -> bool {
 }
 
 #[tokio::main(worker_threads = 2)]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let options = Options::parse();
-    if options.command.as_deref() == Some("check") {
-        return check(&options);
+async fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let options = match Options::try_parse() {
+        Ok(options) => options,
+        // Clap's parse errors can include the original argument or environment value.
+        Err(error)
+            if error.use_stderr() && std::env::args_os().skip(1).any(|arg| arg == "doctor") =>
+        {
+            eprintln!("FAIL  Configuration — invalid arguments or environment settings");
+            return Ok(ExitCode::from(2));
+        }
+        Err(error) => error.exit(),
+    };
+    match options.command.as_deref() {
+        Some("check") => return check(&options).map(|()| ExitCode::SUCCESS),
+        Some("doctor") => return Ok(doctor::run(&options).await),
+        _ => {}
     }
     let listener = TcpListener::bind((options.bind, options.port)).await?;
     let origin = options.origin(listener.local_addr()?)?;
@@ -124,7 +138,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .await;
     task.abort();
     result?;
-    Ok(())
+    Ok(ExitCode::SUCCESS)
 }
 
 async fn shutdown() {

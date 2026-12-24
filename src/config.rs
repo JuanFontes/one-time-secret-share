@@ -13,12 +13,17 @@ use crate::auth::Signer;
 #[derive(Parser)]
 #[command(version, about = "Share a short message through a one-time link")]
 pub(crate) struct Options {
-    /// Serve by default, or check the local service and exit.
-    #[arg(value_parser = ["serve", "check"])]
+    /// Serve by default, check local readiness, or run read-only diagnostics with doctor.
+    #[arg(value_parser = ["serve", "check", "doctor"])]
     pub command: Option<String>,
 
     /// Private directory for secrets.db and the generated key.
-    #[arg(long, env = "SECRET_SHARE_DATA_DIR", default_value = ".secret-share")]
+    #[arg(
+        long,
+        hide_env_values = true,
+        env = "SECRET_SHARE_DATA_DIR",
+        default_value = ".secret-share"
+    )]
     pub data_dir: PathBuf,
 
     /// Listen on this IPv4 address. Keep the default outside containers.
@@ -26,17 +31,27 @@ pub(crate) struct Options {
     pub bind: Ipv4Addr,
 
     /// Local HTTP port. Use 0 to allocate an available port.
-    #[arg(long, env = "PORT", default_value_t = 5050)]
+    #[arg(long, hide_env_values = true, env = "PORT", default_value_t = 5050)]
     pub port: u16,
 
     /// Canonical HTTPS origin behind a reverse proxy.
-    #[arg(long, env = "PUBLIC_ORIGIN")]
+    #[arg(long, hide_env_values = true, env = "PUBLIC_ORIGIN")]
     origin: Option<String>,
 
-    #[arg(long, env = "CREATIONS_PER_MINUTE", default_value_t = 20)]
+    #[arg(
+        long,
+        hide_env_values = true,
+        env = "CREATIONS_PER_MINUTE",
+        default_value_t = 20
+    )]
     pub creations_per_minute: i64,
 
-    #[arg(long, env = "GLOBAL_CREATIONS_PER_MINUTE", default_value_t = 120)]
+    #[arg(
+        long,
+        hide_env_values = true,
+        env = "GLOBAL_CREATIONS_PER_MINUTE",
+        default_value_t = 120
+    )]
     pub global_creations_per_minute: i64,
 }
 
@@ -102,24 +117,26 @@ impl Options {
     }
 }
 
-fn persistent_key(dir: &Path) -> io::Result<String> {
+fn read_key(dir: &Path) -> io::Result<String> {
     let path = dir.join("secret.key");
-    match path.symlink_metadata() {
-        Ok(meta) => {
-            if !meta.is_file() {
-                return Err(io::Error::other("Expected a regular secret.key file"));
-            }
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                if meta.permissions().mode() & 0o077 != 0 {
-                    return Err(io::Error::other("Restrict secret.key permissions to 0600"));
-                }
-            }
-            return Ok(fs::read_to_string(path)?.trim_end().to_owned());
+    let meta = path.symlink_metadata()?;
+    if !meta.is_file() {
+        return Err(io::Error::other("Expected a regular secret.key file"));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if meta.permissions().mode() & 0o077 != 0 {
+            return Err(io::Error::other("Restrict secret.key permissions to 0600"));
         }
+    }
+    Ok(fs::read_to_string(path)?.trim_end().to_owned())
+}
+
+fn persistent_key(dir: &Path) -> io::Result<String> {
+    match read_key(dir) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-        Err(e) => return Err(e),
+        result => return result,
     }
     if dir.join("secrets.db").try_exists()? {
         return Err(io::Error::other(
@@ -134,10 +151,29 @@ fn persistent_key(dir: &Path) -> io::Result<String> {
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600);
     }
-    let mut file = options.open(path)?;
+    let mut file = options.open(dir.join("secret.key"))?;
     writeln!(file, "{key}")?;
     file.sync_all()?;
     Ok(key)
+}
+
+pub(crate) fn private_directory(dir: &Path) -> io::Result<fs::Metadata> {
+    let meta = dir.symlink_metadata()?;
+    if !meta.is_dir() {
+        return Err(io::Error::other(
+            "Expected a private data directory, not a symlink",
+        ));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if meta.permissions().mode() & 0o077 != 0 {
+            return Err(io::Error::other(
+                "Choose a private data directory with permissions 0700",
+            ));
+        }
+    }
+    Ok(meta)
 }
 
 pub(crate) fn keys(dir: &Path) -> Result<(Signer, MultiFernet), Box<dyn std::error::Error>> {
@@ -149,27 +185,34 @@ pub(crate) fn keys(dir: &Path) -> Result<(Signer, MultiFernet), Box<dyn std::err
         builder.mode(0o700);
     }
     builder.create(dir)?;
-    let meta = dir.symlink_metadata()?;
-    if !meta.is_dir() {
-        return Err("Expected a private data directory, not a symlink".into());
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        if meta.permissions().mode() & 0o077 != 0 {
-            return Err("Choose a private data directory with permissions 0700".into());
-        }
-    }
+    private_directory(dir)?;
+    configured_keys(|| persistent_key(dir))
+}
+
+pub(crate) fn check_keys(dir: &Path) -> bool {
+    configured_keys(|| {
+        private_directory(dir)?;
+        read_key(dir)
+    })
+    .is_ok()
+}
+
+fn configured_keys(
+    file_key: impl FnOnce() -> io::Result<String>,
+) -> Result<(Signer, MultiFernet), Box<dyn std::error::Error>> {
     let key = match env::var("SECRET_KEY") {
         Ok(value) => value,
-        Err(env::VarError::NotPresent) => persistent_key(dir)?,
+        Err(env::VarError::NotPresent) => file_key()?,
         Err(_) => return Err("Invalid SECRET_KEY".into()),
     };
     let mut ciphers = vec![Fernet::new(&key).ok_or("Invalid Fernet key")?];
-    if let Ok(previous) = env::var("PREVIOUS_SECRET_KEYS") {
-        for old in previous.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-            ciphers.push(Fernet::new(old).ok_or("Invalid PREVIOUS_SECRET_KEYS")?);
-        }
+    let previous = match env::var("PREVIOUS_SECRET_KEYS") {
+        Ok(value) => value,
+        Err(env::VarError::NotPresent) => String::new(),
+        Err(_) => return Err("Invalid PREVIOUS_SECRET_KEYS".into()),
+    };
+    for old in previous.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+        ciphers.push(Fernet::new(old).ok_or("Invalid PREVIOUS_SECRET_KEYS")?);
     }
     Ok((Signer::new(&key), MultiFernet::new(ciphers)))
 }

@@ -3,7 +3,7 @@ use std::{path::Path, sync::Arc, time::Duration};
 use fernet::MultiFernet;
 use sha2::{Digest, Sha256};
 use sqlx::{
-    ConnectOptions, Sqlite, SqlitePool, Transaction,
+    ConnectOptions, Sqlite, SqliteConnection, SqlitePool, Transaction,
     sqlite::{SqliteConnectOptions, SqlitePoolOptions},
 };
 use thiserror::Error;
@@ -108,30 +108,52 @@ impl Store {
         Ok(self.pool.begin_with("BEGIN IMMEDIATE").await?)
     }
 
-    async fn initialize(&self) -> Result<(), StoreError> {
-        let mut tx = self.write().await?;
+    async fn has_schema(db: &mut SqliteConnection) -> Result<bool, StoreError> {
         let existing = sqlx::query_as::<_, (String, String)>(
             "SELECT name, sql FROM sqlite_schema WHERE type = 'table' AND name NOT GLOB 'sqlite_*'",
         )
-        .fetch_all(&mut *tx)
+        .fetch_all(db)
         .await?;
         // Accept the v1 declarations including their constraints. Never migrate an older
         // database on startup or add missing tables to an unrelated database.
-        if !existing.is_empty() && existing.len() != TABLES.len() {
-            return Err(StoreError::Schema);
+        if existing.is_empty() {
+            return Ok(false);
         }
-        for table in TABLES {
-            if existing.is_empty() {
-                sqlx::query(table.create).execute(&mut *tx).await?;
-            } else {
-                let normalize = |s: &str| s.split_ascii_whitespace().collect::<String>();
-                let matches = existing.iter().any(|(name, sql)| {
+        let normalize = |s: &str| s.split_ascii_whitespace().collect::<String>();
+        if existing.len() != TABLES.len()
+            || !TABLES.iter().all(|table| {
+                existing.iter().any(|(name, sql)| {
                     name == table.name
                         && normalize(sql).eq_ignore_ascii_case(&normalize(table.create))
-                });
-                if !matches {
-                    return Err(StoreError::Schema);
-                }
+                })
+            })
+        {
+            return Err(StoreError::Schema);
+        }
+        Ok(true)
+    }
+
+    pub(crate) async fn check_database(path: &Path) -> Result<(), StoreError> {
+        let mut db = SqliteConnectOptions::new()
+            .filename(path)
+            .read_only(true)
+            // Even read-only SQLite can create WAL sidecars. Inspect only the
+            // main file's table declarations. Never read application data here.
+            .immutable(true)
+            .connect()
+            .await?;
+        if !Self::has_schema(&mut db).await? {
+            return Err(StoreError::Schema);
+        }
+        Ok(())
+    }
+
+    async fn initialize(&self) -> Result<(), StoreError> {
+        let mut tx = self.write().await?;
+        let initialized = Self::has_schema(&mut tx).await?;
+        for table in TABLES {
+            if !initialized {
+                sqlx::query(table.create).execute(&mut *tx).await?;
             }
             sqlx::query(table.create_index).execute(&mut *tx).await?;
         }
