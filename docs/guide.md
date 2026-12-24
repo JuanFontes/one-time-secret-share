@@ -11,7 +11,7 @@ Use the [quick start](../README.md#quick-start) to run the [prebuilt image](http
 - **Check readiness.** Run `docker exec secret-share secret-share check`. Success is silent. If it fails, inspect `docker logs --tail 50 secret-share`.
 - **Restart.** Run `docker stop secret-share` and then `docker start secret-share`. The container keeps its original image and settings.
 - **Change ports.** In the quick start, replace `-p 127.0.0.1:5050:5050` with `-e PORT=5051 -p 127.0.0.1:5051:5051`. Open [127.0.0.1:5051](http://127.0.0.1:5051). Keep the host and container ports equal for local links.
-- **Upgrade.** Pull the desired tag first, for example `docker pull juanfontes/one-time-secret-share:2.1.0`. Confirm the current container uses the named volume with `docker inspect secret-share --format '{{json .Mounts}}'`. Stop it, remove only the stopped container with `docker rm secret-share` and repeat the quick start with the new tag, the same volume and any custom options. Pulling an image alone leaves the running version unchanged.
+- **Upgrade.** Pull the desired tag first, for example `docker pull juanfontes/one-time-secret-share:2.1.1`. Confirm the current container uses the named volume with `docker inspect secret-share --format '{{json .Mounts}}'`. Stop it, remove only the stopped container with `docker rm secret-share` and repeat the quick start with the new tag, the same volume and any custom options. Pulling an image alone leaves the running version unchanged.
 
 ### Docker Compose
 
@@ -121,7 +121,7 @@ With JavaScript, submitting a draft after 29 minutes first requests a fresh edit
 
 The preview form is valid for 30 minutes. If you leave it open longer or your browser session changes, enable cookies and choose **Refresh preview**. This reloads the confirmation screen without revealing the message or extending the deadline. Choose **Reveal secret** when ready. This also works without JavaScript.
 
-On builds from `main` after 2.1.0, the recipient sees the same deadline as the sender before choosing **Reveal secret**. Opening a pending link reads only its expiration time. Anyone with the URL can tell that the link was pending when the preview loaded.
+The recipient sees the same deadline as the sender before choosing **Reveal secret**. Opening a pending link reads only its expiration time. Anyone with the URL can tell that the link was pending when the preview loaded.
 
 Opening a used, expired, revoked or unknown link goes straight to **Link unavailable** (HTTP 404). The response gives no reason and contains no reveal form. A temporary storage failure returns HTTP 503 so the recipient can retry.
 
