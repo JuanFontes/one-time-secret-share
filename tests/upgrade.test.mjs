@@ -3,6 +3,11 @@ import test from 'node:test';
 import { field } from './http-client.mjs';
 import { serve, workspace } from './http-server.mjs';
 
+async function createWithPreview(app, message) {
+    const link = await app.create(message);
+    return { ...link, reader: await app.form(link.path) };
+}
+
 async function revoke(app, { sender, html }) {
     const form = { cookie: sender.cookie, token: field(html, 'form_token') };
     const result = await app.post('/revoke', form, { revoke_token: field(html, 'revoke_token') });
@@ -15,37 +20,37 @@ test('upgrading preserves pending links, signed forms and one-time delivery', as
     const dir = await workspace(t);
 
     const before = await serve(dir, async app => {
-        const pending = await app.create('Pending across upgrade');
-        const revocable = await app.create('Revoke after upgrade');
-        const revoked = await app.create('Revoked before upgrade');
-        const consumed = await app.create('Consumed before upgrade');
+        const pending = await createWithPreview(app, 'Pending across upgrade');
+        const revocable = await createWithPreview(app, 'Revoke after upgrade');
+        const revoked = await createWithPreview(app, 'Revoked before upgrade');
+        const consumed = await createWithPreview(app, 'Consumed before upgrade');
         await revoke(app, revoked);
-        const result = await app.post(consumed.path, await app.form(consumed.path));
+        const result = await app.post(consumed.path, consumed.reader);
         assert.equal(result.status, 200);
         assert.match(result.html, /Consumed before upgrade/);
         return {
             pending, revocable, revoked, consumed,
-            reader: await app.form(pending.path),
             creator: await app.form('/'),
         };
     }, { binary: previous });
 
     await serve(dir, async app => {
-        const { pending, revocable, revoked, consumed, reader, creator } = before;
+        const { pending, revocable, revoked, consumed, creator } = before;
         const preview = await app.form(pending.path);
         const deadline = /<time datetime="([^"]+)"/;
         const original = pending.html.match(deadline);
         assert.ok(original, 'The previous release must provide a sender deadline');
         assert.equal(preview.html.match(deadline)?.[1], original[1]);
         assert.doesNotMatch(preview.html, /Pending across upgrade/);
-        const result = await app.post(pending.path, reader);
+        const result = await app.post(pending.path, pending.reader);
         assert.equal(result.status, 200);
         assert.match(result.html, /Pending across upgrade/);
         await revoke(app, revocable);
-        for (const [name, { path }] of Object.entries({ pending, revocable, revoked, consumed })) {
-            const retry = await app.post(path, await app.form(path));
+        for (const [name, { path, reader }] of Object.entries({ pending, revocable, revoked, consumed })) {
+            const retry = await app.request(path);
             assert.equal(retry.status, 404, `Expected the ${name} link to be unavailable`);
-            assert.doesNotMatch(retry.html, /across upgrade|after upgrade|before upgrade/);
+            assert.doesNotMatch(retry.html, /<form|across upgrade|after upgrade|before upgrade/);
+            assert.equal((await app.post(path, reader)).status, 404);
         }
         const created = await app.post('/', creator, { secret: 'New after upgrade' });
         assert.equal(created.status, 200);

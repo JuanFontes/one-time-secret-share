@@ -19,6 +19,9 @@ for (let i = 0; i < 10; i++) {
     assert.deepEqual(results.map(r => [r.status, r.html.includes(message)]).sort(), [
         [200, true], [404, false],
     ]);
+    const reopened = await request(path);
+    assert.equal(reopened.status, 404);
+    assert.doesNotMatch(reopened.html, /<form|Reveal secret/);
 }
 
 console.log('10/10 links survived previews and allowed exactly one concurrent reveal.');

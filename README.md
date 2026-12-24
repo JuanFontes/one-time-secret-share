@@ -70,7 +70,7 @@ Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `do
 
 1. **Create.** Type `Meet at gate 4` in the first tab. Keep the default **10 minutes** and select **Create link**.
 2. **Preview.** Choose **Copy link** and open it in a second tab. Refresh the confirmation screen. The message stays hidden.
-3. **Reveal.** Select **Reveal secret** and copy the text before leaving. Reopen the link and try to reveal it again. You’ll see **Link unavailable**.
+3. **Reveal.** Select **Reveal secret** and copy the text before leaving. Reopen the link. Builds from `main` show **Link unavailable** immediately. In 2.1.0, select **Reveal secret** again to see that message.
 
 **Opening on your phone?** With [HTTPS configured](docs/guide.md#open-a-link-on-a-phone), choose **Show QR code** on the sender’s screen. Scan it to open the preview. Treat the QR code like the link itself. The button requires JavaScript and stays hidden in local mode.
 

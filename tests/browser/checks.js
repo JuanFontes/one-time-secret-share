@@ -8,6 +8,14 @@ export async function openBrowser(t) {
     return browser;
 }
 
+export async function openUnavailable(page, link) {
+    const response = await page.goto(link);
+    assert.equal(response.status(), 404);
+    assert.equal(response.request().redirectedFrom(), null);
+    await page.getByRole('heading', { name: 'Link unavailable' }).waitFor();
+    assert.equal(await page.locator('form, button, input, time').count(), 0);
+}
+
 export async function checkPage(page) {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert.ok(overflow <= 0, 'Page overflows the viewport');

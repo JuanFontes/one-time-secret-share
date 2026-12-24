@@ -19,9 +19,9 @@ test('the server checks the Host header and serves only public assets', async t 
 
 test('local senders see the device limit before creating and copying a link', async t => {
     await serve(await workspace(t), async ({ create, form, post }) => {
-        const { sender, html } = await create('Disposable test message');
+        const { sender, path, html } = await create('Disposable test message');
         assert.match(sender.headers['content-security-policy'], /connect-src 'self'/);
-        assert.doesNotMatch((await form('/secret/preview')).headers['content-security-policy'], /connect-src/);
+        assert.doesNotMatch((await form(path)).headers['content-security-policy'], /connect-src/);
         assert.match(sender.cookie, /^ots2=/);
         assert.doesNotMatch(sender.headers['set-cookie'][0], /; Secure/);
         assert.equal(sender.headers['strict-transport-security'], undefined);
@@ -68,7 +68,7 @@ test('a TLS-terminating proxy preserves the public origin and one-time delivery'
         const reveal = await post(path, reader);
         assert.equal(reveal.status, 200);
         assert.match(reveal.html, /Disposable proxy message/);
-        const repeat = await post(path, await form(path));
+        const repeat = await request(path);
         assert.equal(repeat.status, 404);
         assert.doesNotMatch(repeat.html, /Disposable proxy message/);
     }, { env: { PUBLIC_ORIGIN: origin } });
@@ -86,7 +86,8 @@ test('previews show the original deadline only while a link is pending', async t
         const [, previewExpiry, remaining] = reader.html.match(deadline);
         assert.equal(previewExpiry, expires);
         assert.ok(Number(remaining) > 0 && Number(remaining) <= Number(initial));
-        assert.equal((await form(path)).html.match(deadline)[1], expires);
+        const other = await form(path);
+        assert.equal(other.html.match(deadline)[1], expires);
         const reveal = await post(path, reader);
         assert.equal(reveal.status, 200);
         assert.match(reveal.html, /Disposable deadline test/);
@@ -96,18 +97,34 @@ test('previews show the original deadline only while a link is pending', async t
         const fields = { revoke_token: field(revoked.html, 'revoke_token') };
         assert.equal((await post('/revoke', sender, fields)).status, 200);
         const expired = await create('Expired deadline test');
+        const stale = await form(expired.path);
         const db = new DatabaseSync(join(dir, 'secrets.db'));
         try {
             db.exec('UPDATE secrets SET expires_at = unixepoch()');
         } finally {
             db.close();
         }
-        const unknown = await form('/secret/unknown');
-        assert.doesNotMatch(unknown.html, /data-remaining-ms/);
-        for (const url of [path, revoked.path, expired.path]) {
-            const preview = await form(url);
-            assert.equal(preview.html.replace(preview.token, ''), unknown.html.replace(unknown.token, ''));
-            assert.equal((await post(url, preview)).status, 404);
+        const unknown = await request('/secret/unknown');
+        assert.equal(unknown.status, 404);
+        assert.match(unknown.html, /<h1>Link unavailable<\/h1>/);
+        assert.doesNotMatch(unknown.html, /<form|form_token|data-remaining-ms|Reveal secret/);
+        assert.doesNotMatch(unknown.headers['content-security-policy'], /connect-src/);
+        for (const url of [path, revoked.path, expired.path, '/secret/%FF']) {
+            const preview = await request(url);
+            assert.equal(preview.status, 404);
+            assert.equal(preview.html, unknown.html);
+            assert.equal(preview.headers['set-cookie'], undefined);
+            assert.equal(preview.headers.location, undefined);
+            const head = await request(url, { method: 'HEAD' });
+            assert.equal(head.status, 404);
+            assert.equal(head.html, '');
+        }
+
+        // A preview opened earlier still needs a server-side check on submission.
+        for (const [url, opened] of [[path, other], [expired.path, stale]]) {
+            const late = await post(url, opened);
+            assert.equal(late.status, 404);
+            assert.equal(late.html, unknown.html);
         }
     });
 });
@@ -119,11 +136,11 @@ test('a private key and a one-time link survive restart', async t => {
         assert.equal((await stat(dir)).mode & 0o077, 0);
         assert.equal((await stat(join(dir, 'secret.key'))).mode & 0o077, 0);
     }
-    await serve(dir, async ({ form, post }) => {
+    await serve(dir, async ({ form, post, request }) => {
         const result = await post(path, await form(path));
         assert.equal(result.status, 200);
         assert.match(result.html, /survives restart/);
-        const retry = await post(path, await form(path));
+        const retry = await request(path);
         assert.equal(retry.status, 404);
         assert.doesNotMatch(retry.html, /survives restart/);
     });
@@ -251,10 +268,10 @@ test('a v1 Fernet link survives an incorrect key and works once after rotation',
         assert.equal(result.headers['retry-after'], '5');
         assert.doesNotMatch(result.html, /déjà/);
     }, { env: { SECRET_KEY: newKey } });
-    await serve(dir, async ({ form, post }) => {
+    await serve(dir, async ({ form, post, request }) => {
         const result = await post(path, await form(path));
         assert.equal(result.status, 200);
         assert.match(result.html, /\n  déjà 🔑 &lt;&amp;&gt;\n/);
-        assert.equal((await post(path, await form(path))).status, 404);
+        assert.equal((await request(path)).status, 404);
     }, { env: { SECRET_KEY: newKey, PREVIOUS_SECRET_KEYS: oldKey } });
 });
