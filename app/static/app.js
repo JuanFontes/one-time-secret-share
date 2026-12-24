@@ -1,5 +1,13 @@
 "use strict";
 
+const language = document.documentElement.lang;
+const t = (en, pt) => language === "pt-BR" ? pt : en;
+
+function setHeading(title) {
+    document.title = `${title} · One-Time Secret Share`;
+    document.querySelector("h1").textContent = title;
+}
+
 const editor = document.getElementById("secret");
 const closedPage = document.getElementById("closed");
 const form = document.querySelector("form");
@@ -21,8 +29,7 @@ function clearFields() {
 function clearPage() {
     clearFields();
     if (closedPage) {
-        document.title = "Closed · One-Time Secret Share";
-        document.querySelector("h1").textContent = "Closed";
+        setHeading(t("Closed", "Página fechada"));
         document.getElementById("content").replaceChildren();
         closedPage.hidden = false;
     }
@@ -54,18 +61,22 @@ if (editor) {
     const error = document.getElementById("secret-error");
     const max = Number(editor.dataset.maxBytes);
     const encoder = new TextEncoder();
+    const numbers = new Intl.NumberFormat(language);
+    const maximum = numbers.format(max);
 
     function validate(submitting) {
         // A textarea's value uses LF, matching the server's newline normalization.
         const bytes = encoder.encode(editor.value).length;
-        size.textContent = `${bytes.toLocaleString()} / ${max.toLocaleString()} bytes`;
+        size.textContent = `${numbers.format(bytes)} / ${maximum} bytes`;
         let message = "";
         if (bytes > max) {
-            message = `Shorten your secret to ${max.toLocaleString()} bytes or fewer.`;
+            message = t(`Shorten your secret to ${maximum} bytes or fewer.`,
+                `Reduza o segredo para no máximo ${maximum} bytes.`);
         } else if (editor.value.includes("\0")) {
-            message = "Remove null characters from your secret.";
+            message = t("Remove null characters from your secret.", "Remova os caracteres nulos do segredo.");
         } else if (submitting && !editor.value.trim()) {
-            message = "Enter a secret with at least one non-space character.";
+            message = t("Enter a secret with at least one non-space character.",
+                "Digite um segredo com pelo menos um caractere que não seja um espaço.");
         }
         if (error.textContent !== message) error.textContent = message;
         editor.setAttribute("aria-invalid", String(Boolean(message)));
@@ -73,6 +84,11 @@ if (editor) {
     }
 
     editor.addEventListener("input", () => validate(false));
+    editor.addEventListener("invalid", event => {
+        event.preventDefault();
+        validate(true);
+        editor.focus();
+    });
     document.getElementById("expire").addEventListener("change", (event) => {
         event.target.removeAttribute("aria-invalid");
         document.getElementById("expiry-error").textContent = "";
@@ -120,7 +136,8 @@ if (editor) {
             started = performance.now();
             opened = Date.now();
         } catch {
-            refreshError.textContent = "Couldn’t refresh the form. Your draft is still here. Try again.";
+            refreshError.textContent = t("Couldn’t refresh the form. Your draft is still here. Try again.",
+                "Não foi possível atualizar o formulário. Seu rascunho continua aqui. Tente novamente.");
             return;
         } finally {
             editor.readOnly = expiry.disabled = submit.disabled = false;
@@ -149,7 +166,7 @@ if (copyButton) {
         try {
             if (window.isSecureContext && navigator.clipboard?.writeText) {
                 await navigator.clipboard.writeText(field.value);
-                status.textContent = "Copied";
+                status.textContent = t("Copied", "Copiado");
                 return;
             }
         } catch {
@@ -158,7 +175,8 @@ if (copyButton) {
         field.focus();
         field.select();
         status.classList.add("error");
-        status.textContent = "Couldn’t copy. Use your device’s Copy command on the selected text.";
+        status.textContent = t("Couldn’t copy. Use your device’s Copy command on the selected text.",
+            "Não foi possível copiar. Use o comando Copiar do seu dispositivo no texto selecionado.");
     });
 }
 
@@ -169,13 +187,44 @@ if (qrToggle) {
     qrToggle.addEventListener("click", () => {
         qr.hidden = !qr.hidden;
         qrToggle.setAttribute("aria-expanded", String(!qr.hidden));
-        qrToggle.querySelector("span").textContent = qr.hidden ? "Show QR code" : "Hide QR code";
+        qrToggle.querySelector("span").textContent = qr.hidden
+            ? t("Show QR code", "Mostrar QR Code") : t("Hide QR code", "Ocultar QR Code");
+    });
+}
+
+function setupSharing(until) {
+    const button = document.getElementById("share-link");
+    if (!button || !window.isSecureContext || typeof navigator.share !== "function") return;
+    const field = document.getElementById("secret-url");
+    const status = document.getElementById("copy-status");
+    const available = () => button.isConnected && field.value !== "" && performance.now() < until;
+    try {
+        if (navigator.canShare && !navigator.canShare({ url: field.value })) return;
+    } catch {
+        return;
+    }
+    button.hidden = false;
+    button.addEventListener("click", async (event) => {
+        if (!event.isTrusted || !available()) return;
+        status.textContent = "";
+        status.classList.remove("error");
+        button.disabled = true;
+        try {
+            await navigator.share({ url: field.value });
+        } catch (error) {
+            if (error?.name === "AbortError" || !available()) return;
+            status.classList.add("error");
+            status.textContent = t("Couldn’t share. Use Copy link instead.",
+                "Não foi possível compartilhar. Use Copiar link.");
+        } finally {
+            button.disabled = false;
+        }
     });
 }
 
 const deadline = document.querySelector("time[data-remaining-ms]");
 if (deadline) {
-    deadline.textContent = new Date(deadline.dateTime).toLocaleString(undefined, {
+    deadline.textContent = new Date(deadline.dateTime).toLocaleString(language, {
         dateStyle: "medium", timeStyle: "long",
     });
     const countdown = document.getElementById("remaining");
@@ -192,10 +241,11 @@ if (deadline) {
         const message = document.createElement("p");
         message.setAttribute("role", "status");
         message.textContent = another
-            ? "The time limit has passed. Create a new link to share again."
-            : "The time limit has passed. Ask the sender for a new link.";
-        document.title = "Link expired · One-Time Secret Share";
-        document.querySelector("h1").textContent = "Link expired";
+            ? t("The time limit has passed. Create a new link to share again.",
+                "O prazo terminou. Crie outro link para compartilhar de novo.")
+            : t("The time limit has passed. Ask the sender for a new link.",
+                "O prazo terminou. Peça um novo link a quem enviou.");
+        setHeading(t("Link expired", "Link expirado"));
         content.replaceChildren(message);
         if (another) content.append(another);
         if (hadFocus) {
@@ -215,8 +265,9 @@ if (deadline) {
         const ticks = Math.ceil(remaining / unit);
         const major = Math.floor(ticks / 60);
         const minor = ticks % 60;
-        countdown.textContent = hours ? `${major} hr ${minor} min left`
-            : major ? `${major} min ${minor} sec left` : `${minor} sec left`;
+        countdown.textContent = hours ? t(`${major} hr ${minor} min left`, `${major} h ${minor} min restantes`)
+            : major ? t(`${major} min ${minor} sec left`, `${major} min ${minor} s restantes`)
+            : t(`${minor} sec left`, minor === 1 ? "1 s restante" : `${minor} s restantes`);
 
         // Hidden tabs only need the final deadline. Refresh immediately on return.
         const next = remaining - (ticks - 1) * unit;
@@ -225,4 +276,5 @@ if (deadline) {
     document.addEventListener("visibilitychange", updateDeadline);
     window.addEventListener("pagehide", () => clearTimeout(timer));
     updateDeadline();
+    setupSharing(until);
 }

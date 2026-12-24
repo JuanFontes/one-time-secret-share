@@ -16,7 +16,7 @@ docker run -d --name secret-share \
   -v secret-share-data:/data \
   --read-only --cap-drop=ALL \
   --security-opt=no-new-privileges \
-  juanfontes/one-time-secret-share:2.1.1
+  juanfontes/one-time-secret-share:2.2.0
 ```
 
 Open **[http://127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `docker stop secret-share` and restart with `docker start secret-share`.
@@ -33,7 +33,9 @@ Open **[http://127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop w
 2. Copy the link into another tab. Check the countdown above **Reveal secret**. Refreshing the preview leaves the message hidden and keeps the original deadline.
 3. Select **Reveal secret** and copy the message. Reopen the link. You’ll see **Link unavailable** immediately, just as you would for an expired or revoked link.
 
-On a reachable HTTPS installation, choose **Show QR code** and scan it on another device. The QR contains the one-time link and requires JavaScript to display. If the preview form times out, choose **Refresh preview** before revealing. Refreshing keeps the original deadline.
+The web app follows your browser’s preference for English or Brazilian Portuguese. The theme follows your system. With JavaScript, choose **Light** or **Dark** in the header to override it.
+
+On a reachable HTTPS installation, choose **Share link** on supported devices or **Show QR code** to scan it on another device. Both require JavaScript and share only the one-time URL. If the preview form times out, choose **Refresh preview** before revealing. Refreshing keeps the original deadline.
 
 Keep the sender’s **Link ready** tab open to see the countdown and revoke the link before it is used. If revocation cannot be confirmed, wait a few seconds and choose **Retry revocation** in the same tab.
 
@@ -44,7 +46,7 @@ For a fresh Compose setup, save this as `compose.yaml` in an empty folder. It us
 ```yaml
 services:
   web:
-    image: juanfontes/one-time-secret-share:2.1.1
+    image: juanfontes/one-time-secret-share:2.2.0
     ports:
       - "127.0.0.1:5050:5050"
     volumes:
@@ -98,7 +100,7 @@ Run [`doctor`](https://github.com/JuanFontes/one-time-secret-share/blob/main/doc
 
 ## Tags and upgrades
 
-Use **`2.1.1`** to pin this release or **`latest`** to follow the newest published image. Docker selects the Linux build for your CPU, including ARM64 on Apple silicon. Each compressed image is about 7 MiB.
+Use **`2.2.0`** to pin this release or **`latest`** to follow the newest published image. Docker selects the Linux build for your CPU, including ARM64 on Apple silicon. Each compressed image is about 7 MiB.
 
 - **Docker run** users can [replace the container](https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md#docker-hub) using the new tag and the original volume.
 - **Compose** users can update the tag, run `docker compose pull` and then `docker compose up -d --wait` from the same folder. Keep the volume. The `--volumes` flag on `docker compose down` deletes it.

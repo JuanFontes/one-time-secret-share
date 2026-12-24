@@ -2,6 +2,6 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <p>{{ message }}</p>
-<a class="action" href="/">Create a secret</a>
-<p class="hint">Error {{ code }}</p>
+<a class="action" href="/">{{ t('Create a secret', 'Criar um segredo') }}</a>
+<p class="hint">{{ t('Error', 'Erro') }} {{ code }}</p>
 {% endblock %}

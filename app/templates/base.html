@@ -4,19 +4,27 @@
 </svg>
 {%- endmacro %}
 
+{% macro deadline_utc(date) -%}
+    {%- if lang == 'pt-BR' -%}
+        {{ date[8:10] }}/{{ date[5:7] }}/{{ date[:4] }} {{ date[11:19] }} UTC
+    {%- else -%}
+        {{ date[:19] | replace('T', ' ') }} UTC
+    {%- endif -%}
+{%- endmacro %}
+
 {% macro link_deadline(label='') -%}
 <p class="deadline">
     {{ icon('clock') }}
     <span>
         <span id="remaining" role="timer" aria-live="off"{% if not label %} hidden{% endif %}>{{ label }}</span>
-        Expires <time datetime="{{ expires_at }}" data-remaining-ms="{{ remaining_ms }}">{{ expires_at[:19] | replace('T', ' ') }} UTC</time>
+        {{ t('Expires', 'Expira em') }} <time datetime="{{ expires_at }}" data-remaining-ms="{{ remaining_ms }}">{{ deadline_utc(expires_at) }}</time>
     </span>
 </p>
 {%- endmacro %}
 
 {% macro sender_guidance(message) -%}
 {% if local_only %}
-<p class="local-notice" role="note"><strong>Local mode</strong> One-time links work only on this device.</p>
+<p class="local-notice" role="note"><strong>{{ t('Local mode', 'Modo local') }}</strong> {{ t('One-time links work only on this device.', 'Os links de uso único só funcionam neste dispositivo.') }}</p>
 {% else %}
 <p>{{ message }}</p>
 {% endif %}
@@ -36,23 +44,34 @@
 </button>
 <p class="hint" id="copy-status" role="status" aria-live="polite"></p>
 <noscript>
-    <p class="hint">Select the text above and use your device’s Copy command.</p>
+    <p class="hint">{{ t('Select the text above and use your device’s Copy command.', 'Selecione o texto acima e use o comando Copiar do seu dispositivo.') }}</p>
 </noscript>
 {%- endmacro %}
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang | default('en') }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}{% endblock %} · One-Time Secret Share</title>
     <link rel="icon" type="image/svg+xml" href="/static/mark.svg">
     <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" id="dark-theme" href="/static/dark.css" media="(prefers-color-scheme: dark)">
+    <script src="/static/theme.js"></script>
     <script defer src="/static/app.js"></script>
 </head>
 <body>
     <header class="brand">
         <img src="/static/mark.svg" alt="" width="36" height="36">
-        One-Time Secret Share
+        <span>One-Time Secret Share</span>
+        <div class="select theme" hidden>
+            {{ icon('contrast') }}
+            <select id="theme" aria-label="{{ t('Theme', 'Tema') }}" autocomplete="off">
+                <option value="auto">{{ t('System', 'Sistema') }}</option>
+                <option value="light">{{ t('Light', 'Claro') }}</option>
+                <option value="dark">{{ t('Dark', 'Escuro') }}</option>
+            </select>
+            {{ icon('chevron') }}
+        </div>
     </header>
     <main>
         <h1>{{ self.title() }}</h1>
@@ -62,7 +81,7 @@
         {% if closed_message %}
         <div id="closed" hidden data-closed-url="/closed">
             <p>{{ closed_message }}</p>
-            <a class="action" href="/">Create a secret</a>
+            <a class="action" href="/">{{ t('Create a secret', 'Criar um segredo') }}</a>
         </div>
         {% endif %}
     </main>

@@ -11,7 +11,7 @@ Use the [quick start](../README.md#quick-start) to run the [prebuilt image](http
 - **Check readiness.** Run `docker exec secret-share secret-share check`. Success is silent. If it fails, inspect `docker logs --tail 50 secret-share`.
 - **Restart.** Run `docker stop secret-share` and then `docker start secret-share`. The container keeps its original image and settings.
 - **Change ports.** In the quick start, replace `-p 127.0.0.1:5050:5050` with `-e PORT=5051 -p 127.0.0.1:5051:5051`. Open [127.0.0.1:5051](http://127.0.0.1:5051). Keep the host and container ports equal for local links.
-- **Upgrade.** Pull the desired tag first, for example `docker pull juanfontes/one-time-secret-share:2.1.1`. Confirm the current container uses the named volume with `docker inspect secret-share --format '{{json .Mounts}}'`. Stop it, remove only the stopped container with `docker rm secret-share` and repeat the quick start with the new tag, the same volume and any custom options. Pulling an image alone leaves the running version unchanged.
+- **Upgrade.** Pull the desired tag first, for example `docker pull juanfontes/one-time-secret-share:2.2.0`. Confirm the current container uses the named volume with `docker inspect secret-share --format '{{json .Mounts}}'`. Stop it, remove only the stopped container with `docker rm secret-share` and repeat the quick start with the new tag, the same volume and any custom options. Pulling an image alone leaves the running version unchanged.
 
 ### Docker Compose
 
@@ -117,6 +117,12 @@ The server limits signed reveal attempts to 60 per peer IP per minute. Clients s
 
 With JavaScript, submitting a draft after 29 minutes first requests a fresh editor from the same origin. This request contains no draft text. If the request fails, keep the tab open and try again. The text and expiration choice stay in the page. Reloading or closing the page clears the draft. Without JavaScript, start with a fresh form if you have left the tab open for 30 minutes.
 
+### Language and theme
+
+The web app reads each browser’s language preferences separately. Portuguese variants use Brazilian Portuguese. English is the fallback. The URL stays the same across languages. Times use the browser’s time zone with JavaScript and UTC without it.
+
+**System** follows your device, including changes while a page is open. With JavaScript, use the menu in the header to select **Light** or **Dark** without reloading the page. The app saves only this choice in local storage. Selecting **System** removes it. If storage is blocked, the choice lasts for the current page.
+
 ### Expiration and revocation
 
 The preview form is valid for 30 minutes. If you leave it open longer or your browser session changes, enable cookies and choose **Refresh preview**. This reloads the confirmation screen without revealing the message or extending the deadline. Choose **Reveal secret** when ready. This also works without JavaScript.
@@ -147,6 +153,8 @@ Replace the example with your canonical HTTPS origin, including a nonstandard po
 4. Keep SQLite on a local filesystem with reliable locking. Monitor disk space, health checks, cleanup errors and HTTP 429 or 503 responses.
 
 ### Open a link on a phone
+
+On a reachable HTTPS installation, **Share link** opens the system share sheet in supported browsers with JavaScript. Choose a trusted recipient. The app passes only the one-time URL to the share sheet. Canceling leaves the clipboard untouched. If sharing is unavailable, choose **Copy link** or select the URL manually. Local mode keeps native sharing and QR codes hidden.
 
 On **Link ready**, choose **Show QR code** and scan it with a device that can reach your HTTPS address. Scanning opens the preview. The recipient must still choose **Reveal secret**. Choose **Hide QR code** when done. Hiding the code leaves the link active.
 
@@ -244,7 +252,7 @@ Use Node.js 24, Google Chrome and a disposable Compose project. Reserve the name
 ```sh
 npm ci --prefix tests/browser --ignore-scripts
 cargo build --locked
-node --test --test-timeout=30000 tests/browser/revoke.test.js tests/browser/qr.test.js
+node --test --test-timeout=30000 tests/browser/{language,qr,revoke,share,theme}.test.js
 PORT=51986 PUBLIC_ORIGIN= docker compose -p secret-share-check up --build --detach --wait
 PORT=51986 node tests/smoke.mjs
 PORT=51986 npm --prefix tests/browser run test:app
@@ -254,6 +262,8 @@ PORT=51986 docker compose -p secret-share-check down --volumes
 The [revocation tests](../tests/browser/revoke.test.js) run the local executable with a disposable database. They exercise immediate revocation and a retry after SQLite contention, with and without JavaScript.
 
 The [QR test](../tests/browser/qr.test.js) decodes a mobile screenshot, compares it with the issued link and checks that the countdown removes the code.
+
+The [language tests](../tests/browser/language.test.js) cover translated errors, cross-language delivery and forms without JavaScript. The [theme tests](../tests/browser/theme.test.js) check system changes and blocked storage. The [sharing tests](../tests/browser/share.test.js) simulate the Web Share API to verify the payload, cancellation and copy fallback.
 
 The [smoke test](../tests/smoke.mjs) races two readers for each of ten messages after GET and HEAD previews. Each pair must produce exactly one successful reveal. The [browser tests](../tests/browser/app.test.js) cover small screens, draft recovery, duplicate submissions, clock changes during the countdown, deadlines without JavaScript, clipboard denial, browser history and one-time access. They include automated accessibility checks. Also review keyboard and screen reader behavior manually.
 
