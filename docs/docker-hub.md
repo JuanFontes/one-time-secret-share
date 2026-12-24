@@ -1,14 +1,10 @@
 ![One-Time Secret Share — One link. One reveal.](https://raw.githubusercontent.com/JuanFontes/one-time-secret-share/main/docs/images/one-reveal.svg)
 
-[![Latest release](https://img.shields.io/github/v/release/JuanFontes/one-time-secret-share?style=flat-square&color=16735b&label=release)](https://github.com/JuanFontes/one-time-secret-share/releases/latest)
-![Linux AMD64 and ARM64](https://img.shields.io/badge/Linux-AMD64%20%7C%20ARM64-23689f?style=flat-square&logo=docker&logoColor=white)
-![Compressed image size](https://img.shields.io/docker/image-size/juanfontes/one-time-secret-share/2.0.2?style=flat-square&logo=docker&logoColor=white&color=1769c2)
-[![Build status](https://img.shields.io/github/actions/workflow/status/JuanFontes/one-time-secret-share/ci.yml?branch=main&style=flat-square&label=CI&logo=githubactions&logoColor=white)](https://github.com/JuanFontes/one-time-secret-share/actions/workflows/ci.yml)
-[![MIT license](https://img.shields.io/badge/license-MIT-45534d?style=flat-square)](https://github.com/JuanFontes/one-time-secret-share/blob/main/LICENSE)
+**Linux** `AMD64` `ARM64` `~7 MiB`
 
 **Keep the secret out of chat.** Share a temporary password or a locker code through a link that expires on the first reveal or when the timer runs out. You can revoke an unused link from the sender’s tab.
 
-[Try the interactive demo](https://juanfontes.github.io/one-time-secret-share/) · [View source](https://github.com/JuanFontes/one-time-secret-share) · [Set up HTTPS](https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md#optional-https-access)
+[Try the demo](https://juanfontes.github.io/one-time-secret-share/) · [Source](https://github.com/JuanFontes/one-time-secret-share) · [HTTPS](https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md#optional-https-access)
 
 ## Quick start
 
@@ -95,9 +91,9 @@ A successful `check` exits silently. Docker also checks `/healthz` automatically
 
 ## Tags and upgrades
 
-Use **`2.0.2`** to pin this release or **`latest`** to follow the newest published image. Both support Linux AMD64 and ARM64, including Docker Desktop on Apple silicon.
+Use **`2.0.2`** to pin this release or **`latest`** to follow the newest published image. Docker selects the Linux build for your CPU, including ARM64 on Apple silicon. Each compressed image is about 7 MiB.
 
 - **Docker run** users can [replace the container](https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md#docker-hub) using the new tag and the original volume.
 - **Compose** users can update the tag, run `docker compose pull` and then `docker compose up -d --wait` from the same folder. Keep the volume. The `--volumes` flag on `docker compose down` deletes it.
 
-[Release notes](https://github.com/JuanFontes/one-time-secret-share/releases) · [Developer guide](https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md) · [Report an issue](https://github.com/JuanFontes/one-time-secret-share/issues) · [MIT license](https://github.com/JuanFontes/one-time-secret-share/blob/main/LICENSE)
+[Release notes](https://github.com/JuanFontes/one-time-secret-share/releases) · [Build status](https://github.com/JuanFontes/one-time-secret-share/actions/workflows/ci.yml) · [Developer guide](https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md) · [Report an issue](https://github.com/JuanFontes/one-time-secret-share/issues) · [MIT license](https://github.com/JuanFontes/one-time-secret-share/blob/main/LICENSE)
