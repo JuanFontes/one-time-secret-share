@@ -121,7 +121,9 @@ With JavaScript, submitting a draft after 29 minutes first requests a fresh edit
 
 The preview form is valid for 30 minutes. If you leave it open longer or your browser session changes, enable cookies and choose **Refresh preview**. This reloads the confirmation screen without revealing the message or extending the deadline. Choose **Reveal secret** when ready. This also works without JavaScript.
 
-On builds from `main` after 2.1.0, the recipient sees the same deadline as the sender before choosing **Reveal secret**. Opening a pending link reads only its expiration time. Anyone with the URL can tell that the link was pending when the preview loaded. Used, expired, revoked and unknown links show the same preview without a timer.
+On builds from `main` after 2.1.0, the recipient sees the same deadline as the sender before choosing **Reveal secret**. Opening a pending link reads only its expiration time. Anyone with the URL can tell that the link was pending when the preview loaded.
+
+Opening a used, expired, revoked or unknown link goes straight to **Link unavailable** (HTTP 404). The response gives no reason and contains no reveal form. A temporary storage failure returns HTTP 503 so the recipient can retry.
 
 The countdown uses the time remaining on the server. It can lag after device sleep. The page does not poll for a reveal or revocation in another tab. The server decides whether the link is still available when you choose **Reveal secret**. Without JavaScript, both pages show the deadline in UTC.
 

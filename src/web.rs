@@ -7,7 +7,7 @@ use crate::{
 };
 use axum::{
     Extension, Form, Router,
-    extract::{ConnectInfo, DefaultBodyLimit, Path, Request, State},
+    extract::{ConnectInfo, DefaultBodyLimit, Path, Request, State, rejection::PathRejection},
     http::{HeaderValue, Method, StatusCode as Status, header},
     middleware::{self, Next},
     response::{Html, IntoResponse, Response},
@@ -91,7 +91,7 @@ async fn protect(State(app): State<Shared>, mut request: Request, next: Next) ->
         response = app.error(status);
     }
     let headers = response.headers_mut();
-    if needs_cookie {
+    if needs_cookie && status.is_success() {
         let extra = if secure { "; Secure" } else { "" };
         let value = format!("{cookie_name}={session}; Path=/; HttpOnly; SameSite=Lax{extra}");
         headers.insert(header::SET_COOKIE, value.parse().expect("URL-safe cookie"));
@@ -244,10 +244,7 @@ async fn index(State(app): State<Shared>, Extension(browser): Extension<Browser>
     app.editor(&browser, "10", "", "")
 }
 
-fn deadline_context(deadline: Option<i64>) -> Result<Value, Status> {
-    let Some(deadline) = deadline else {
-        return Ok(context! {});
-    };
+fn deadline_context(deadline: i64) -> Result<Value, Status> {
     let expires_at = OffsetDateTime::from_unix_timestamp(deadline)
         .map_err(|_| Status::INTERNAL_SERVER_ERROR)?
         .format(&Rfc3339)
@@ -302,7 +299,7 @@ async fn create(
             expire_label => label,
             form_token => app.signer.issue(&browser.0, &format!("revoke:{revoke_token}"), now()),
             revoke_token,
-            ..deadline_context(Some(deadline))?,
+            ..deadline_context(deadline)?,
         },
     )
 }
@@ -310,18 +307,15 @@ async fn create(
 async fn preview(
     State(app): State<Shared>,
     Extension(browser): Extension<Browser>,
-    Path(key): Path<String>,
-    method: Method,
+    path: Result<Path<String>, PathRejection>,
 ) -> Reply {
-    // HEAD requests need neither a deadline lookup nor a session cookie.
-    let deadline = if method == Method::GET {
-        app.store
-            .pending_deadline(&key)
-            .await
-            .map_err(storage_failure)?
-    } else {
-        None
-    };
+    let Path(key) = path.map_err(|_| Status::NOT_FOUND)?;
+    let deadline = app
+        .store
+        .pending_deadline(&key)
+        .await
+        .map_err(storage_failure)?
+        .ok_or(Status::NOT_FOUND)?;
     app.render(
         "reveal.html",
         context! {

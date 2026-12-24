@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkPage, openBrowser } from './checks.js';
+import { checkPage, openBrowser, openUnavailable } from './checks.js';
 
 const home = `http://127.0.0.1:${Number(process.env.PORT || 51986)}/`;
 const sample = '\n  Room 42 🔑\n';
@@ -206,11 +206,9 @@ test('clipboard fallback, explicit reveal and history preserve one-time delivery
     assert.equal(reader.url(), home + 'closed');
     assert.equal(await reader.locator('textarea, input[type=hidden]').count(), 0);
     assert.ok(!(await reader.content()).includes('Room 42'));
+    await openUnavailable(reader, link);
+    await checkPage(reader);
     assert.equal(posts, 1);
-    await reader.goto(link);
-    await button(reader, 'Reveal secret').click();
-    await reader.getByRole('heading', { name: 'Link unavailable' }).waitFor();
-    assert.equal(posts, 2);
 });
 
 test('readers can refresh a rejected reveal without consuming the link', async t => {
@@ -238,8 +236,7 @@ test('readers can refresh a rejected reveal without consuming the link', async t
 
         await button(page, 'Reveal secret').click();
         assert.equal(await page.getByLabel('Your secret').inputValue(), sample);
-        await page.goto(link);
-        await button(page, 'Reveal secret').click();
-        await page.getByRole('heading', { name: 'Link unavailable' }).waitFor();
+        await openUnavailable(page, link);
+        assert.deepEqual(navigations.slice(2), [['POST', 200], ['GET', 404]]);
     }
 });

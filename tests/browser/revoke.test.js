@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { serve, workspace } from '../http-server.mjs';
-import { checkPage, openBrowser } from './checks.js';
+import { checkPage, openBrowser, openUnavailable } from './checks.js';
 
 const click = (page, name) => page.getByRole('button', { name, exact: true }).click();
 const heading = (page, name) => page.getByRole('heading', { name, exact: true }).waitFor();
@@ -61,6 +61,7 @@ for (const javaScriptEnabled of [true, false]) {
                 await click(reader, 'Reveal secret');
                 await heading(reader, 'Link unavailable');
                 assert.ok(!(await reader.content()).includes(sample));
+                await openUnavailable(reader, link);
 
                 if (javaScriptEnabled) {
                     await sender.goBack();
