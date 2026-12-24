@@ -1,48 +1,11 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { once } from 'node:events';
-import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { createInterface } from 'node:readline';
+import { mkdir, stat } from 'node:fs/promises';
+import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
-import { client, field } from './http-client.mjs';
-
-const binary = resolve(process.env.SECRET_SHARE_BINARY || 'target/debug/secret-share');
-
-async function workspace(t) {
-    const root = await mkdtemp(join(tmpdir(), 'secret-share-http-'));
-    t.after(() => rm(root, { recursive: true, force: true }));
-    return join(root, 'state');
-}
-
-async function serve(dir, run, env = {}) {
-    const args = ['serve', '--bind', '127.0.0.1', '--port', '0', '--data-dir', dir];
-    const child = spawn(binary, args, {
-        cwd: dirname(dir),
-        env: { PATH: process.env.PATH, ...env },
-        stdio: ['ignore', 'pipe', 'inherit'],
-    });
-    const exited = once(child, 'close');
-    const lines = createInterface({ input: child.stdout });
-    try {
-        const [line] = await Promise.race([
-            once(lines, 'line', { signal: AbortSignal.timeout(5000) }),
-            exited.then(([code]) => assert.fail(`Server exited during startup (${code})`)),
-        ]);
-        const match = line.match(/http:\/\/127\.0\.0\.1:(\d+)$/);
-        assert.ok(match, 'Expected a loopback address on startup');
-        return await run(client(Number(match[1])));
-    } finally {
-        lines.close();
-        child.kill();
-        const timer = setTimeout(() => child.kill('SIGKILL'), 3000).unref();
-        await exited;
-        clearTimeout(timer);
-    }
-}
+import { field } from './http-client.mjs';
+import { serve, workspace } from './http-server.mjs';
 
 test('the server checks the Host header and serves only public assets', async t => {
     await serve(await workspace(t), async ({ request }) => {
@@ -51,6 +14,20 @@ test('the server checks the Host header and serves only public assets', async t 
         assert.equal((await request('/static/styles.css')).status, 200);
         assert.equal((await request('/static/secret.key')).status, 404);
         assert.equal((await request('/static/secrets.db')).status, 404);
+    });
+});
+
+test('local senders see the device limit before creating and copying a link', async t => {
+    await serve(await workspace(t), async ({ create, form, post }) => {
+        const { sender, html } = await create('Disposable test message');
+        const invalid = await post('/', await form('/'), { secret: ' ' });
+        assert.equal(invalid.status, 400);
+        for (const page of [sender.html, invalid.html, html]) {
+            const warning = page.indexOf('only on this device');
+            assert.ok(warning >= 0 && warning < page.indexOf('<textarea'),
+                'Expected the local link warning before the secret or link field');
+            assert.ok(!page.includes('trusted channel'));
+        }
     });
 });
 
@@ -105,7 +82,7 @@ test('validation counts UTF-8 bytes and limits creation attempts', async t => {
             assert.doesNotMatch(html, /🔑|invalid duration/);
             if (status === 429) assert.equal(headers['retry-after'], '60');
         }
-    }, { CREATIONS_PER_MINUTE: '5' });
+    }, { env: { CREATIONS_PER_MINUTE: '5' } });
 });
 
 test('a maximum-size form with encoded line breaks fits and uses the global quota', async t => {
@@ -115,7 +92,7 @@ test('a maximum-size form with encoded line breaks fits and uses the global quot
         const result = await post('/', await form('/'), { secret: 'over quota' });
         assert.equal(result.status, 429);
         assert.equal(result.headers['retry-after'], '60');
-    }, { GLOBAL_CREATIONS_PER_MINUTE: '1' });
+    }, { env: { GLOBAL_CREATIONS_PER_MINUTE: '1' } });
 });
 
 test('a v1 Fernet link survives an incorrect key and works once after rotation', async t => {
@@ -146,11 +123,11 @@ test('a v1 Fernet link survives an incorrect key and works once after rotation',
         assert.equal(result.status, 503);
         assert.equal(result.headers['retry-after'], '5');
         assert.doesNotMatch(result.html, /déjà/);
-    }, { SECRET_KEY: newKey });
+    }, { env: { SECRET_KEY: newKey } });
     await serve(dir, async ({ form, post }) => {
         const result = await post(path, await form(path));
         assert.equal(result.status, 200);
         assert.match(result.html, /\n  déjà 🔑 &lt;&amp;&gt;\n/);
         assert.equal((await post(path, await form(path))).status, 404);
-    }, { SECRET_KEY: newKey, PREVIOUS_SECRET_KEYS: oldKey });
+    }, { env: { SECRET_KEY: newKey, PREVIOUS_SECRET_KEYS: oldKey } });
 });

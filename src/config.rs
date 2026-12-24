@@ -6,7 +6,7 @@ use std::{
     net::{Ipv4Addr, SocketAddr},
     path::{Path, PathBuf},
 };
-use url::Url;
+use url::{Host, Url};
 
 use crate::auth::Signer;
 
@@ -42,6 +42,7 @@ pub(crate) struct Options {
 
 pub(crate) struct Origin {
     pub base: String,
+    pub local_only: bool,
     hosts: Vec<String>,
 }
 
@@ -70,6 +71,7 @@ impl Options {
             };
             return Ok(Origin {
                 base: format!("http://127.0.0.1{suffix}"),
+                local_only: true,
                 hosts: vec![format!("localhost{suffix}"), format!("127.0.0.1{suffix}")],
             });
         };
@@ -82,7 +84,18 @@ impl Options {
         {
             return Err(INVALID);
         }
+        let local_only = match parsed.host().ok_or(INVALID)? {
+            Host::Domain(domain) => {
+                let name = domain.trim_end_matches('.');
+                name == "localhost" || name.ends_with(".localhost")
+            }
+            Host::Ipv4(ip) => ip.is_loopback(),
+            Host::Ipv6(ip) => {
+                ip.is_loopback() || ip.to_ipv4_mapped().is_some_and(|v| v.is_loopback())
+            }
+        };
         Ok(Origin {
+            local_only,
             hosts: vec![base["https://".len()..].to_owned()],
             base,
         })
@@ -174,6 +187,25 @@ mod tests {
         fs::write(dir.path().join("secrets.db"), []).unwrap();
         fs::remove_file(dir.path().join("secret.key")).unwrap();
         assert!(persistent_key(dir.path()).is_err());
+    }
+
+    #[test]
+    fn local_links_are_identified_by_their_destination_even_over_https() {
+        let mut opts = Options::parse_from(["secret-share", "serve"]);
+        let addr = "0.0.0.0:5050".parse().unwrap();
+        for (base, local) in [
+            ("", true),
+            ("https://localhost:8443", true),
+            ("https://test.localhost", true),
+            ("https://127.0.0.2", true),
+            ("https://[::1]", true),
+            ("https://[::ffff:7f00:1]", true),
+            ("https://localhost.example.org", false),
+            ("https://share.example.org:8443", false),
+        ] {
+            opts.origin = Some(base.into());
+            assert_eq!(opts.origin(addr).unwrap().local_only, local, "{base}");
+        }
     }
 
     #[test]

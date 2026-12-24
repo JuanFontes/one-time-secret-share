@@ -52,6 +52,17 @@ p { margin: .5rem 0 0; color: var(--muted); }
 .error, #copy-status.error { color: var(--error); }
 p:empty { margin: 0; }
 
+.local-notice {
+    margin-top: .875rem;
+    padding: .625rem .875rem;
+    border-left: .25rem solid #b46a14;
+    border-radius: .375rem;
+    color: #624012;
+    background: #fff6e5;
+    font-size: .9375rem;
+}
+.local-notice strong { margin-right: .25rem; }
+
 .icon {
     flex: none;
     fill: none;
@@ -167,6 +178,8 @@ footer { justify-content: center; margin: 1.25rem .5rem 0; gap: .5rem; }
     .brand { margin-bottom: 1rem; font-size: 1rem; }
     main { padding: 1.25rem; border-radius: 1rem; }
     h1 { font-size: 1.625rem; }
+    .local-notice { font-size: .875rem; }
+    .local-notice strong { display: block; }
     .field, .button { margin-top: 1rem; }
     textarea { padding: .75rem; }
     #secret-url { min-height: 7.625rem; }

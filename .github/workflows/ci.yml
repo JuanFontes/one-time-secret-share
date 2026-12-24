@@ -46,7 +46,15 @@ jobs:
         run: node --test tests/http.test.mjs
 
   container:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            name: linux-x86_64
+          - os: ubuntu-24.04-arm
+            name: linux-arm64
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     env:
       PORT: '51986'
@@ -55,11 +63,13 @@ jobs:
       - *node
       - name: Check the documented startup, concurrent readers and browser flows
         run: |
-          npm ci --prefix tests/browser --ignore-scripts --no-audit --no-fund
           trap 'docker compose down --volumes' EXIT
           ./start.sh
           node tests/smoke.mjs
-          npm --prefix tests/browser run test:app
+          if [ "$RUNNER_ARCH" = X64 ]; then
+            npm ci --prefix tests/browser --ignore-scripts --no-audit --no-fund
+            npm --prefix tests/browser run test:app
+          fi
           docker compose logs web > "$RUNNER_TEMP/service.log"
           if grep -q '/secret/' "$RUNNER_TEMP/service.log"; then
             echo 'The service logged a secret path'
@@ -68,9 +78,25 @@ jobs:
           docker compose cp web:/usr/local/bin/secret-share ./secret-share
           ./secret-share --version
           SECRET_SHARE_BINARY=./secret-share node --test tests/http.test.mjs
+      - name: Check one-time delivery when upgrading from v2.0.2
+        if: matrix.name == 'linux-x86_64'
+        env:
+          PREVIOUS_SECRET_SHARE_BINARY: ${{ runner.temp }}/secret-share
+          SECRET_SHARE_BINARY: ./secret-share
+        run: |
+          (
+            cd "$RUNNER_TEMP"
+            curl --fail --silent --show-error --location --retry 2 --connect-timeout 10 --max-time 60 \
+              'https://github.com/JuanFontes/one-time-secret-share/releases/download/v2.0.2/secret-share-2.0.2-linux-x86_64.tar.gz' \
+              --output previous.tar.gz
+            echo '194ee2ff8e3c4bf9e1f8a7c28acbfb7c23fd61c352dd5685802cb05334711a2e  previous.tar.gz' | sha256sum --check
+            tar -xzf previous.tar.gz secret-share
+            ./secret-share --version
+          )
+          node --test tests/upgrade.test.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: linux-x86_64
+          name: ${{ matrix.name }}
           path: secret-share
           if-no-files-found: error
           retention-days: 7
@@ -104,5 +130,27 @@ jobs:
         with:
           name: ${{ matrix.name }}
           path: target/release/${{ matrix.binary }}
+          if-no-files-found: error
+          retention-days: 7
+
+  package:
+    needs: [native, container, standalone]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - *checkout
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: '*-*64'
+          path: ${{ runner.temp }}/binaries
+      - name: Package and verify the tested executables
+        run: |
+          python3 scripts/package.py "$RUNNER_TEMP/binaries" dist
+          python3 tests/package.py "$RUNNER_TEMP/binaries" dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-packages
+          path: dist/
+          compression-level: 0
           if-no-files-found: error
           retention-days: 7

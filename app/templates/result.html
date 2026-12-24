@@ -2,7 +2,7 @@
 {% set closed_message = "The link is hidden. Closing this page does not revoke it." %}
 {% block title %}Link ready{% endblock %}
 {% block content %}
-<p>Share this link through a trusted channel. Anyone with it can reveal the secret once.</p>
+{{ sender_guidance('Share this link through a trusted channel. Anyone with it can reveal the secret once.') }}
 <div class="field">
     <label for="secret-url">One-time link</label>
     <textarea id="secret-url" readonly rows="3" spellcheck="false" autocomplete="off">{{ secret_url }}</textarea>

@@ -71,6 +71,7 @@ mod tests {
             .unwrap()
             .render(context! {
                 form_token => "intent", max_bytes => 16384, expire => "60",
+                local_only => false,
                 error => "Invalid <message>", error_field => "secret",
             })
             .unwrap();
@@ -80,6 +81,7 @@ mod tests {
         assert!(html.contains("16,384 bytes max"));
         assert!(html.contains(r#"<option value="60" selected>1 hour</option>"#));
         assert!(html.contains("Invalid &lt;message&gt;"));
+        assert!(!html.contains("only on this device"));
         assert!(html.contains(r#"href="/static/icons.svg#clock""#));
     }
 
@@ -108,12 +110,15 @@ mod tests {
             .unwrap()
             .render(context! {
                 secret_url => "https://example.org/secret/share-token",
+                local_only => false,
                 expires_at => "2026-12-17T15:30:00Z",
                 remaining_ms => 59990, expire_label => "1 minute",
                 form_token => "intent", revoke_token => "private-token",
             })
             .unwrap();
         assert_eq!(html.matches("share-token").count(), 1);
+        assert!(!html.contains("only on this device"));
+        assert!(html.contains("trusted channel"));
         assert!(html.contains("share-token</textarea>"));
         assert!(html.contains(r#"data-copy="secret-url""#));
         assert!(html.contains(r#"data-remaining-ms="59990">2026-12-17 15:30:00 UTC"#));

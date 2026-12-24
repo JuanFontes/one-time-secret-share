@@ -89,7 +89,9 @@ The server limits signed reveal attempts to 60 per peer IP per minute. Clients s
 
 ## Optional HTTPS access
 
-Loopback links only work on the same computer. To share across devices, put a TLS reverse proxy in front of the private HTTP service. Set the public origin before creating links.
+**Local mode** means a one-time link works only on the device running the server. The sender sees this notice before creating or copying a link that points to localhost or a loopback IP address, even over HTTPS.
+
+To share across devices, put a TLS reverse proxy in front of the private HTTP service. Set the public origin before creating links.
 
 ```sh
 PUBLIC_ORIGIN=https://share.example.com ./start.sh
@@ -112,13 +114,19 @@ To rotate an externally managed key, stop writes, add the old key to the comma-s
 
 ## Upgrading an existing installation
 
+### Updating v2
+
+Stop the old server, keep the same data directory or Docker volume, and start the new version with the same address and key. For Docker, follow the [container upgrade steps](#docker-hub). For a standalone install, replace the executable and reuse your original `--data-dir`. Check the server and try a disposable link before sharing new messages.
+
+### Moving from v1 to v2
+
 The Python version is preserved on [`legacy/v1`](https://github.com/JuanFontes/one-time-secret-share/tree/legacy/v1) and at [`v1.0.0`](https://github.com/JuanFontes/one-time-secret-share/tree/v1.0.0). Version 2.0 uses a separate Docker project and volume. It does not import v1 messages or reuse the v1 key automatically.
 
 1. Keep the v1 deployment, volume and key intact. Stop creating v1 links and leave the original address available until outstanding links are used, revoked or expired. Allow up to 24 hours after the last creation.
 2. Start v2 in a separate checkout with its own volume. Test a disposable message using the [two-tab walkthrough](../README.md#try-it-in-two-tabs).
 3. Once no v1 links remain, stop v1. Configure the [public origin](#optional-https-access) if needed, direct traffic to v2 and verify the final address before sharing new links.
 
-Cookies and signed forms do not transfer between versions. **Never serve two writable copies of the same database.** A link could be redeemed once in each copy. Restoring an older backup can also make consumed or revoked links available again.
+Cookies and signed forms from v1 do not transfer to v2. **Never serve two writable copies of the same database.** A link could be redeemed once in each copy. Restoring an older backup can also make consumed or revoked links available again.
 
 ## Development and verification
 
@@ -140,6 +148,33 @@ The [HTTP tests](../tests/http.test.mjs) need Node.js 24 and a debug build. They
 cargo build --locked
 node --test tests/http.test.mjs
 ```
+
+### Upgrade checks
+
+The Linux x86_64 job verifies the SHA-256 digest of the v2.0.2 release before running it. The [upgrade test](../tests/upgrade.test.mjs) creates disposable links, stops the released server and starts the candidate on the same temporary data. It checks that pending links work once, used and revoked links stay unavailable, signed forms still work and duplicate submissions stay blocked.
+
+To repeat the check locally, [download and verify](#download-a-release) the release for your platform. Use the extracted executable and a fresh candidate build.
+
+```sh
+cargo build --locked
+PREVIOUS_SECRET_SHARE_BINARY=/path/to/v2.0.2/secret-share \
+  SECRET_SHARE_BINARY=target/debug/secret-share node --test tests/upgrade.test.mjs
+```
+
+### Preparing a release
+
+Download the `release-packages` artifact from a successful [CI run on the intended main commit](https://github.com/JuanFontes/one-time-secret-share/actions/workflows/ci.yml?query=branch%3Amain) within seven days. Check the version in `Cargo.toml` and verify the extracted archives with `sha256sum -c SHA256SUMS` on Linux or `shasum -a 256 -c SHA256SUMS` on macOS.
+
+CI packages the tested executables for Linux ARM64, Linux x86_64 and macOS ARM64 as `.tar.gz` files and Windows x86_64 as a `.zip` file. Each archive includes both licenses. CI does not publish a GitHub release, update Homebrew or push a Docker image.
+
+To reproduce the packaging locally, extract the four platform artifacts into separate folders under `binaries/` named `linux-arm64`, `linux-x86_64`, `macos-arm64` and `windows-x86_64`. Run these commands with Python 3.11 or later and a new output directory.
+
+```sh
+python3 scripts/package.py binaries dist
+python3 tests/package.py binaries dist
+```
+
+After publishing a new version, update the upgrade check in [ci.yml](../.github/workflows/ci.yml) with the release URL and trusted SHA-256 digest for Linux x86_64. Update the version in the local example above.
 
 ### Dependency audit
 
