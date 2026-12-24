@@ -12,6 +12,7 @@ version = tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
 licenses = {
     "LICENSE": Path("LICENSE").read_bytes(),
     "lucide-license.txt": Path("app/static/lucide-license.txt").read_bytes(),
+    "qrcode-license.txt": Path("app/static/qrcode-license.txt").read_bytes(),
 }
 sums = {}
 for platform in ("linux-arm64", "linux-x86_64", "macos-arm64", "windows-x86_64"):

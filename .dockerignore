@@ -8,3 +8,4 @@
 !app/static/*.js
 !app/static/*.svg
 !app/static/lucide-license.txt
+!app/static/qrcode-license.txt

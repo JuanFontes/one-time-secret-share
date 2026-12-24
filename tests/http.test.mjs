@@ -32,6 +32,7 @@ test('local senders see the device limit before creating and copying a link', as
             assert.ok(warning >= 0 && warning < page.indexOf('<textarea'),
                 'Expected the local link warning before the secret or link field');
             assert.ok(!page.includes('trusted channel'));
+            assert.ok(!page.includes('Show QR code'));
         }
     });
 });
@@ -51,6 +52,8 @@ test('a TLS-terminating proxy preserves the public origin and one-time delivery'
         assert.ok(!sender.html.includes('only on this device'));
         assert.ok(!html.includes('only on this device'));
         assert.ok(html.includes('trusted channel'));
+        assert.ok(html.includes('Show QR code'));
+        assert.ok(!sender.html.includes('Show QR code'));
 
         const reader = await form(path);
         assert.doesNotMatch(reader.html, /Disposable proxy message/);

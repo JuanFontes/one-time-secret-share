@@ -114,6 +114,12 @@ Replace the example with your canonical HTTPS origin, including a nonstandard po
 3. Apply per-client limits at the proxy. The server uses the direct peer IP and ignores forwarded IP headers, so requests from the same proxy share one limit. Allow encoded form bodies up to 100,352 bytes.
 4. Keep SQLite on a local filesystem with reliable locking. Monitor disk space, health checks, cleanup errors and HTTP 429 or 503 responses.
 
+### Open a link on a phone
+
+On **Link ready**, choose **Show QR code** and scan it with a device that can reach your HTTPS address. Scanning opens the preview. The recipient must still choose **Reveal secret**. Choose **Hide QR code** when done. Hiding the code leaves the link active.
+
+The server generates the QR image locally using only the one-time URL. Treat the image like the link itself. The control requires JavaScript and stays hidden in local mode. The countdown removes the image with the link when time runs out. Use **Copy link** or select the URL manually if scanning is unavailable.
+
 ## Key rotation
 
 By default the server generates and reuses a Fernet key. The supplied Compose configuration does not forward `SECRET_KEY` or `PREVIOUS_SECRET_KEYS` from the host or `.env`.
@@ -175,7 +181,7 @@ PREVIOUS_SECRET_SHARE_BINARY=/path/to/v2.0.3/secret-share \
 
 Download the `release-packages` artifact from a successful [CI run on the intended main commit](https://github.com/JuanFontes/one-time-secret-share/actions/workflows/ci.yml?query=branch%3Amain) within seven days. Check the version in `Cargo.toml` and verify the extracted archives with `sha256sum -c SHA256SUMS` on Linux or `shasum -a 256 -c SHA256SUMS` on macOS.
 
-CI packages the tested executables for Linux ARM64, Linux x86_64 and macOS ARM64 as `.tar.gz` files and Windows x86_64 as a `.zip` file. Each archive includes both licenses. CI does not publish a GitHub release, update Homebrew or push a Docker image.
+CI packages the tested executables for Linux ARM64, Linux x86_64 and macOS ARM64 as `.tar.gz` files and Windows x86_64 as a `.zip` file. Each archive includes the project, Lucide and QR encoder licenses. CI does not publish a GitHub release, update Homebrew or push a Docker image.
 
 To reproduce the packaging locally, extract the four platform artifacts into separate folders under `binaries/` named `linux-arm64`, `linux-x86_64`, `macos-arm64` and `windows-x86_64`. Run these commands with Python 3.11 or later and a new output directory.
 
@@ -206,7 +212,7 @@ Use Node.js 24, Google Chrome and a disposable Compose project. Reserve the name
 ```sh
 npm ci --prefix tests/browser --ignore-scripts
 cargo build --locked
-node --test --test-timeout=30000 tests/browser/revoke.test.js
+node --test --test-timeout=30000 tests/browser/revoke.test.js tests/browser/qr.test.js
 PORT=51986 PUBLIC_ORIGIN= docker compose -p secret-share-check up --build --detach --wait
 PORT=51986 node tests/smoke.mjs
 PORT=51986 npm --prefix tests/browser run test:app
@@ -214,6 +220,8 @@ PORT=51986 docker compose -p secret-share-check down --volumes
 ```
 
 The [revocation tests](../tests/browser/revoke.test.js) run the local executable with a disposable database. They exercise immediate revocation and a retry after SQLite contention, with and without JavaScript.
+
+The [QR test](../tests/browser/qr.test.js) decodes a mobile screenshot, compares it with the issued link and checks that the countdown removes the code.
 
 The [smoke test](../tests/smoke.mjs) races two readers for each of ten messages after GET and HEAD previews. Each pair must produce exactly one successful reveal. The [browser tests](../tests/browser/app.test.js) cover small screens, draft recovery, duplicate submissions, clock changes during the countdown, deadlines without JavaScript, clipboard denial, browser history and one-time access. They include automated accessibility checks. Also review keyboard and screen reader behavior manually.
 
