@@ -37,7 +37,7 @@ docker run -d --name secret-share \
   -v secret-share-data:/data \
   --read-only --cap-drop=ALL \
   --security-opt=no-new-privileges \
-  juanfontes/one-time-secret-share:2.1.1
+  juanfontes/one-time-secret-share:2.2.0
 ```
 
 Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `docker stop secret-share` and start again with `docker start secret-share`.
@@ -72,7 +72,7 @@ Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `do
 2. **Preview.** Choose **Copy link** and open it in a second tab. Check the countdown above **Reveal secret**. Refreshing keeps the original deadline and leaves the message hidden.
 3. **Reveal.** Select **Reveal secret** and copy the text before leaving. Reopen the link. You’ll see **Link unavailable** immediately.
 
-**Opening on your phone?** With [HTTPS configured](docs/guide.md#open-a-link-on-a-phone), choose **Show QR code** on the sender’s screen. Scan it to open the preview. Treat the QR code like the link itself. The button requires JavaScript and stays hidden in local mode.
+**Opening on your phone?** With [HTTPS configured](docs/guide.md#open-a-link-on-a-phone), choose **Share link** to open your device’s share sheet, or **Show QR code** to scan the link. Both need JavaScript and stay hidden in local mode. If your browser lacks native sharing, use **Copy link**.
 
 **Changed your mind?** Keep the **Link ready** tab open and watch the countdown. Choose **Revoke link** and then **Confirm revocation**. If the server cannot confirm, wait a few seconds and choose **Retry revocation**. Closing the tab leaves an unused link active until it expires.
 
@@ -82,6 +82,8 @@ Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `do
 - **Four expiration options.** Choose 1 minute, 10 minutes, 1 hour or 1 day. Revoke a pending link at any time.
 - **Preview before revealing.** Ordinary `GET` and `HEAD` requests leave the link intact. A client that submits the reveal form can consume it.
 - **Recipient countdown.** Check the [time left](docs/guide.md#expiration-and-revocation) before revealing a message. The deadline tells anyone with the URL that the link was pending when the page loaded.
+- **English and Brazilian Portuguese.** Each person sees the app in their browser’s preferred supported language. [See the Portuguese interface in dark mode](website/images/pt-br-dark.jpg).
+- **Light and dark themes.** Follow the system or choose a theme in the header. Only the theme preference goes into local storage.
 - **Local diagnostics.** Run [`secret-share doctor`](docs/guide.md#diagnose-an-installation) with the same settings as the server to check readiness, storage, keys and link configuration.
 - **Self-contained server.** The executable includes the web interface and SQLite. It generates a local encryption key on first start.
 

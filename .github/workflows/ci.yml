@@ -79,7 +79,8 @@ jobs:
           ./secret-share --version
           SECRET_SHARE_BINARY=./secret-share node --test tests/http.test.mjs
           if [ "$RUNNER_ARCH" = X64 ]; then
-            SECRET_SHARE_BINARY=./secret-share node --test --test-timeout=30000 tests/browser/revoke.test.js tests/browser/qr.test.js
+            SECRET_SHARE_BINARY=./secret-share node --test --test-timeout=30000 \
+              tests/browser/{language,qr,revoke,share,theme}.test.js
           fi
       - name: Check one-time delivery when upgrading from v2.1.1
         if: matrix.name == 'linux-x86_64'

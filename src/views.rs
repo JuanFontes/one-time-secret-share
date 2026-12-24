@@ -1,11 +1,86 @@
 use axum::{
     extract::Path,
-    http::{StatusCode, header::CONTENT_TYPE},
+    http::{
+        HeaderMap, StatusCode,
+        header::{ACCEPT_LANGUAGE, CONTENT_TYPE},
+    },
     response::{IntoResponse, Response},
 };
-use minijinja::{AutoEscape, Environment, Error, Value, context};
+use minijinja::{AutoEscape, Environment, Error, State, Value, context};
 use qrcode::{Color, QrCode};
 use std::fmt::Write;
+
+#[derive(Clone, Copy)]
+pub(crate) enum Language {
+    English,
+    Portuguese,
+}
+
+impl Language {
+    pub(crate) fn requested(headers: &HeaderMap) -> Self {
+        // Keep the first supported language on ties. Never echo header values.
+        let mut selected = Self::English;
+        let mut best = 0;
+        for (language, quality) in headers
+            .get_all(ACCEPT_LANGUAGE)
+            .iter()
+            .filter_map(|value| value.to_str().ok())
+            .flat_map(|value| value.split(','))
+            .filter_map(Self::preference)
+        {
+            if quality > best {
+                selected = language;
+                best = quality;
+            }
+        }
+        selected
+    }
+
+    fn preference(item: &str) -> Option<(Self, u16)> {
+        let mut fields = item.splitn(2, ';');
+        let mut parts = fields.next()?.trim().split('-');
+        let language = match parts.next()? {
+            tag if tag.eq_ignore_ascii_case("pt") => Self::Portuguese,
+            tag if tag.eq_ignore_ascii_case("en") => Self::English,
+            _ => return None,
+        };
+        if !parts.all(|part| {
+            (1..=8).contains(&part.len()) && part.bytes().all(|c| c.is_ascii_alphanumeric())
+        }) {
+            return None;
+        }
+
+        // HTTP quality values carry at most three decimal places.
+        let Some(weight) = fields.next() else {
+            return Some((language, 1000));
+        };
+        let (name, value) = weight.trim().split_once('=')?;
+        let (whole, decimals) = value.split_once('.').unwrap_or((value, ""));
+        if !name.eq_ignore_ascii_case("q")
+            || decimals.len() > 3
+            || !decimals.bytes().all(|c| c.is_ascii_digit())
+        {
+            return None;
+        }
+        let quality = match whole {
+            "1" if decimals.bytes().all(|c| c == b'0') => 1000,
+            "0" => decimals.parse::<u16>().unwrap_or(0) * 10u16.pow(3 - decimals.len() as u32),
+            _ => return None,
+        };
+        Some((language, quality))
+    }
+
+    pub(crate) fn text(self, en: &'static str, pt: &'static str) -> &'static str {
+        match self {
+            Self::English => en,
+            Self::Portuguese => pt,
+        }
+    }
+
+    pub(crate) fn tag(self) -> &'static str {
+        self.text("en", "pt-BR")
+    }
+}
 
 // Only numeric geometry enters the SVG. Keep four clear modules on every edge.
 fn link_qr(url: &str) -> Option<Value> {
@@ -22,6 +97,14 @@ fn link_qr(url: &str) -> Option<Value> {
 
 fn static_file(name: &str) -> Option<(&'static str, &'static str)> {
     Some(match name {
+        "dark.css" => (
+            "text/css; charset=utf-8",
+            include_str!("../app/static/dark.css"),
+        ),
+        "theme.js" => (
+            "text/javascript; charset=utf-8",
+            include_str!("../app/static/theme.js"),
+        ),
         "app.js" => (
             "text/javascript; charset=utf-8",
             include_str!("../app/static/app.js"),
@@ -50,13 +133,21 @@ pub(crate) async fn asset(Path(name): Path<String>) -> Response {
 pub(crate) fn templates() -> Result<Environment<'static>, Error> {
     let mut env = Environment::new();
     env.set_auto_escape_callback(|_| AutoEscape::Html);
+    env.add_function("t", |state: &State, en: String, pt: String| {
+        if state.lookup("lang").as_ref().and_then(Value::as_str) == Some(Language::Portuguese.tag())
+        {
+            pt
+        } else {
+            en
+        }
+    });
     env.add_filter("link_qr", link_qr);
-    env.add_filter("thousands", |bytes: usize| {
+    env.add_filter("thousands", |bytes: usize, separator: &str| {
         let mut text = bytes.to_string();
         let mut position = text.len();
         while position > 3 {
             position -= 3;
-            text.insert(position, ',');
+            text.insert_str(position, separator);
         }
         text
     });
@@ -172,6 +263,8 @@ mod tests {
     #[tokio::test]
     async fn only_embedded_assets_are_served_with_their_mime_types() {
         for (name, mime) in [
+            ("dark.css", "text/css; charset=utf-8"),
+            ("theme.js", "text/javascript; charset=utf-8"),
             ("app.js", "text/javascript; charset=utf-8"),
             ("styles.css", "text/css; charset=utf-8"),
             ("icons.svg", "image/svg+xml"),

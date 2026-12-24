@@ -1,0 +1,23 @@
+:root {
+    color-scheme: dark;
+    --ink: #ecf7f4;
+    --muted: #adc7c2;
+    --green: #69e0bb;
+    --border: #72928d;
+    --error: #ffaaa0;
+    --canvas: #0a1615;
+    --surface: #132523;
+    --divider: #304743;
+    --notice-edge: #e8ae58;
+    --notice-ink: #ffdfa6;
+    --notice-bg: #372b19;
+    --placeholder: #9db8b3;
+    --readonly: #0d1d1b;
+    --hover: #1e3b36;
+    --primary-ink: #082f27;
+    --primary-hover: #8eeccc;
+    --link-hover: #adf6df;
+    --focus: #76e7cf;
+}
+
+.brand img { filter: brightness(2); }

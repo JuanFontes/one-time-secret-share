@@ -112,7 +112,7 @@ h2 { font-size: clamp(2.2rem, 3.55vw, 3.4rem); }
 .steps span { font: .85rem/1.8 var(--mono); }
 h3, summary { font-size: 1.09rem; line-height: 1.4; font-weight: 600; letter-spacing: -.025em; }
 .steps p, .questions p { margin-top: .42rem; line-height: 1.5; }
-.preview { display: grid; place-items: center; aspect-ratio: 1; border-radius: .7rem; background: #f2f8f6; overflow: hidden; }
+.preview { display: grid; place-items: center; aspect-ratio: 612 / 631; border-radius: .7rem; background: #f2f8f6; overflow: hidden; }
 .preview img { width: 100%; height: auto; display: block; }
 figcaption, .small, footer { font-size: .875rem; color: var(--dim); }
 figcaption, .small { margin-top: 1rem; }

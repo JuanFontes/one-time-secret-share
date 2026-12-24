@@ -1,34 +1,39 @@
 {% extends "base.html" %}
-{% set closed_message = "The link is hidden. Closing this page does not revoke it." %}
-{% block title %}Link ready{% endblock %}
+{% set closed_message = t('The link is hidden. Closing this page does not revoke it.', 'O link está oculto. Fechar esta página não revoga o link.') %}
+{% block title %}{{ t('Link ready', 'Link pronto') }}{% endblock %}
 {% block content %}
-{{ sender_guidance('Share this link through a trusted channel. Anyone with it can reveal the secret once.') }}
+{{ sender_guidance(t('Share this link through a trusted channel. Anyone with it can reveal the secret once.', 'Envie este link por um canal de confiança. Qualquer pessoa com o link pode revelar o segredo uma única vez.')) }}
 <div class="field">
-    <label for="secret-url">One-time link</label>
+    <label for="secret-url">{{ t('One-time link', 'Link de uso único') }}</label>
     <textarea id="secret-url" readonly rows="3" spellcheck="false" autocomplete="off">{{ secret_url }}</textarea>
 </div>
 {% if not local_only %}{% set qr = secret_url | link_qr %}{% endif %}
 <div class="share-actions">
-    {{ copy_control('secret-url', 'Copy link') }}
+    {{ copy_control('secret-url', t('Copy link', 'Copiar link')) }}
+    {% if not local_only %}
+    <button class="button" type="button" id="share-link" hidden>
+        {{ icon('share') }} {{ t('Share link', 'Compartilhar link') }}
+    </button>
+    {% endif %}
     {% if qr %}
     <button class="button" type="button" aria-controls="qr-code" aria-expanded="false" hidden>
-        {{ icon('qr') }} <span>Show QR code</span>
+        {{ icon('qr') }} <span>{{ t('Show QR code', 'Mostrar QR Code') }}</span>
     </button>
     {% endif %}
 </div>
 {% if qr %}
 <div id="qr-code" hidden>
-    <svg role="img" aria-label="One-time link" viewBox="-4 -4 {{ qr.size }} {{ qr.size }}" shape-rendering="crispEdges">
+    <svg role="img" aria-label="{{ t('One-time link', 'Link de uso único') }}" viewBox="-4 -4 {{ qr.size }} {{ qr.size }}" shape-rendering="crispEdges">
         <path d="{{ qr.path }}"/>
     </svg>
-    <p class="hint">Scan to open the preview. Anyone who scans can reveal the secret.</p>
+    <p class="hint">{{ t('Scan to open the preview. Anyone who scans can reveal the secret.', 'Escaneie para abrir a prévia. Quem escanear o código poderá revelar o segredo.') }}</p>
 </div>
 {% endif %}
-{{ link_deadline(expire_label ~ ' from creation') }}
-<a class="action" href="/">Create another</a>
+{{ link_deadline(expire_label ~ t(' from creation', ' a partir da criação')) }}
+<a class="action" href="/">{{ t('Create another', 'Criar outro link') }}</a>
 <details>
-    <summary>Revoke link {{ icon('chevron') }}</summary>
-    <p>Revoking the link stops future access. You can only do this from this page, and it can’t be undone.</p>
-    {{ revoke_form('Confirm revocation') }}
+    <summary>{{ t('Revoke link', 'Revogar link') }} {{ icon('chevron') }}</summary>
+    <p>{{ t('Revoking the link stops future access. You can only do this from this page, and it can’t be undone.', 'Revogar o link impede novos acessos. Só é possível fazer isso nesta página. A ação é irreversível.') }}</p>
+    {{ revoke_form(t('Confirm revocation', 'Confirmar revogação')) }}
 </details>
 {% endblock %}

@@ -3,7 +3,7 @@ use crate::{
     config::Origin,
     random_token,
     store::{Store, StoreError},
-    views,
+    views::{self, Language},
 };
 use axum::{
     Extension, Form, Router,
@@ -52,12 +52,16 @@ fn now() -> i64 {
 }
 
 #[derive(Clone)]
-struct Browser(String);
+struct Browser {
+    session: String,
+    language: Language,
+}
 
 async fn protect(State(app): State<Shared>, mut request: Request, next: Next) -> Response {
     let secure = app.origin.secure();
     let cookie_name = if secure { "__Host-ots2" } else { "ots2" };
     let headers = request.headers();
+    let language = Language::requested(headers);
     let valid_host = headers
         .get(header::HOST)
         .and_then(|h| h.to_str().ok())
@@ -75,7 +79,10 @@ async fn protect(State(app): State<Shared>, mut request: Request, next: Next) ->
         && valid_host
         && request.method() == Method::GET
         && (request.uri().path() == "/" || request.uri().path().starts_with("/secret/"));
-    request.extensions_mut().insert(Browser(session.clone()));
+    request.extensions_mut().insert(Browser {
+        session: session.clone(),
+        language,
+    });
     let mut response = if valid_host {
         next.run(request).await
     } else {
@@ -88,7 +95,7 @@ async fn protect(State(app): State<Shared>, mut request: Request, next: Next) ->
             .get(header::CONTENT_TYPE)
             .is_some_and(|h| h.as_bytes().starts_with(b"text/html"))
     {
-        response = app.error(status);
+        response = app.error(language, status);
     }
     let headers = response.headers_mut();
     if needs_cookie && status.is_success() {
@@ -135,61 +142,110 @@ fn storage_failure(error: StoreError) -> Status {
 }
 
 impl App {
-    fn render(&self, template: &str, values: Value) -> Reply {
+    fn render(&self, language: Language, template: &str, values: Value) -> Reply {
         let html = self
             .templates
             .get_template(template)
-            .and_then(|page| page.render(values))
+            .and_then(|page| page.render(context! { lang => language.tag(), ..values }))
             .map_err(|_| Status::INTERNAL_SERVER_ERROR)?;
-        Ok(Html(html).into_response())
+        Ok((
+            [
+                (header::CONTENT_LANGUAGE, language.tag()),
+                (header::VARY, "Accept-Language"),
+            ],
+            Html(html),
+        )
+            .into_response())
     }
 
-    fn error(&self, status: Status) -> Response {
+    fn error(&self, language: Language, status: Status) -> Response {
         let (title, message) = match status.as_u16() {
             403 => (
-                "Form unavailable",
-                "Reopen the original page with cookies enabled and try again.",
+                language.text("Form unavailable", "Formulário indisponível"),
+                language.text(
+                    "Reopen the original page with cookies enabled and try again.",
+                    "Ative os cookies, abra a página original de novo e tente novamente.",
+                ),
             ),
             404 => (
-                "Link unavailable",
-                "This link is invalid, expired, revoked or already used. Ask the sender for a new link.",
+                language.text("Link unavailable", "Link indisponível"),
+                language.text(
+                    "This link is invalid, expired, revoked or already used. Ask the sender for a new link.",
+                    "Este link é inválido, expirou, foi revogado ou já foi usado. Peça um novo link a quem enviou.",
+                ),
             ),
             409 => (
-                "Already submitted",
-                "This form already created a link. No additional link was created.",
+                language.text("Already submitted", "Formulário já enviado"),
+                language.text(
+                    "This form already created a link. No additional link was created.",
+                    "Este formulário já gerou um link. Nenhum outro link foi criado.",
+                ),
             ),
             413 => (
-                "Message too large",
-                "Shorten the message to 16,384 UTF-8 bytes or fewer.",
+                language.text("Message too large", "Mensagem muito grande"),
+                language.text(
+                    "Shorten the message to 16,384 UTF-8 bytes or fewer.",
+                    "Reduza a mensagem para no máximo 16.384 bytes em UTF-8.",
+                ),
             ),
-            429 => ("Too many requests", "Wait one minute before trying again."),
+            429 => (
+                language.text("Too many requests", "Muitas solicitações"),
+                language.text(
+                    "Wait one minute before trying again.",
+                    "Aguarde um minuto antes de tentar novamente.",
+                ),
+            ),
             503 => (
-                "Temporarily unavailable",
-                "Please wait and try the original link again.",
+                language.text("Temporarily unavailable", "Serviço temporariamente indisponível"),
+                language.text(
+                    "Please wait and try the original link again.",
+                    "Aguarde e tente abrir o link original novamente.",
+                ),
             ),
-            500.. => ("Something went wrong", "Please try again later."),
-            _ => ("Invalid request", "Check the address and try again."),
+            500.. => (
+                language.text("Something went wrong", "Algo deu errado"),
+                language.text("Please try again later.", "Tente novamente mais tarde."),
+            ),
+            _ => (
+                language.text("Invalid request", "Solicitação inválida"),
+                language.text(
+                    "Check the address and try again.",
+                    "Confira o endereço e tente novamente.",
+                ),
+            ),
         };
-        self.error_page(status, title, message)
+        self.error_page(language, status, title, message)
     }
 
-    fn error_page(&self, status: Status, title: &str, message: &str) -> Response {
+    fn error_page(
+        &self,
+        language: Language,
+        status: Status,
+        title: &str,
+        message: &str,
+    ) -> Response {
         let page = self.render(
+            language,
             "error.html",
             context! {title, message, code => status.as_u16()},
         );
         (
             status,
-            page.unwrap_or_else(|_| "Request failed".into_response()),
+            page.unwrap_or_else(|_| {
+                language
+                    .text("Request failed", "Falha na solicitação")
+                    .into_response()
+            }),
         )
             .into_response()
     }
 
     fn editor(&self, browser: &Browser, expire: &str, error: &str, field: &str) -> Reply {
         let mut page = self.render(
+            browser.language,
             "index.html",
             context! {
-                form_token => self.signer.issue(&browser.0, "create", now()),
+                form_token => self.signer.issue(&browser.session, "create", now()),
                 refresh_after => FORM_LIFETIME - 60,
                 local_only => self.origin.local_only,
                 max_bytes => MAX_BYTES, expire, error, error_field => field
@@ -216,7 +272,7 @@ impl App {
         lifetime: i64,
     ) -> Result<(), Status> {
         self.signer
-            .valid(&browser.0, action, &form.form_token, now(), lifetime)
+            .valid(&browser.session, action, &form.form_token, now(), lifetime)
             .then_some(())
             .ok_or(Status::FORBIDDEN)
     }
@@ -266,18 +322,31 @@ async fn create(
         .await?;
     let expire = form.expire.as_deref().unwrap_or("10");
     let (minutes, label) = match expire {
-        "1" => (1, "1 minute"),
-        "10" => (10, "10 minutes"),
-        "60" => (60, "1 hour"),
-        "1440" => (1440, "1 day"),
-        _ => return app.editor(&browser, "10", "Choose a listed expiration time.", "expire"),
+        "1" => (1, browser.language.text("1 minute", "1 minuto")),
+        "10" => (10, browser.language.text("10 minutes", "10 minutos")),
+        "60" => (60, browser.language.text("1 hour", "1 hora")),
+        "1440" => (1440, browser.language.text("1 day", "1 dia")),
+        _ => {
+            return app.editor(
+                &browser,
+                "10",
+                browser.language.text(
+                    "Choose a listed expiration time.",
+                    "Escolha uma das opções de validade.",
+                ),
+                "expire",
+            );
+        }
     };
     let text = form.secret.replace("\r\n", "\n").replace('\r', "\n");
     if text.trim().is_empty() || text.contains('\0') {
         return app.editor(
             &browser,
             expire,
-            "Enter a nonblank message without null characters.",
+            browser.language.text(
+                "Enter a nonblank message without null characters.",
+                "Digite um segredo que não esteja em branco e não contenha caracteres nulos.",
+            ),
             "secret",
         );
     }
@@ -292,12 +361,13 @@ async fn create(
         .await
         .map_err(storage_failure)?;
     app.render(
+        browser.language,
         "result.html",
         context! {
             secret_url => format!("{}/secret/{key}", app.origin.base),
             local_only => app.origin.local_only,
             expire_label => label,
-            form_token => app.signer.issue(&browser.0, &format!("revoke:{revoke_token}"), now()),
+            form_token => app.signer.issue(&browser.session, &format!("revoke:{revoke_token}"), now()),
             revoke_token,
             ..deadline_context(deadline)?,
         },
@@ -317,9 +387,10 @@ async fn preview(
         .map_err(storage_failure)?
         .ok_or(Status::NOT_FOUND)?;
     app.render(
+        browser.language,
         "reveal.html",
         context! {
-            form_token => app.signer.issue(&browser.0, &format!("reveal:{key}"), now()),
+            form_token => app.signer.issue(&browser.session, &format!("reveal:{key}"), now()),
             ..deadline_context(deadline)?,
         },
     )
@@ -334,7 +405,7 @@ async fn reveal(
 ) -> Reply {
     if let Err(status) = app.verify(&browser, &format!("reveal:{key}"), &form, FORM_LIFETIME) {
         // Offer the same fresh preview for every link without consulting the store.
-        let page = app.render("reveal.html", context! {refresh => true})?;
+        let page = app.render(browser.language, "reveal.html", context! {refresh => true})?;
         return Ok((status, page).into_response());
     }
     app.limit(&app.signer.bucket("reveal", addr.ip()), 60)
@@ -345,7 +416,7 @@ async fn reveal(
         .await
         .map_err(storage_failure)?
         .ok_or(Status::NOT_FOUND)?;
-    app.render("secret.html", context! {secret})
+    app.render(browser.language, "secret.html", context! {secret})
 }
 
 async fn revoke(
@@ -360,15 +431,22 @@ async fn revoke(
         86400,
     )?;
     match app.store.revoke(&form.revoke_token).await {
-        Ok(true) => app.render("revoked.html", context! {}),
+        Ok(true) => app.render(browser.language, "revoked.html", context! {}),
         Ok(false) => Ok(app.error_page(
+            browser.language,
             Status::NOT_FOUND,
-            "Link unavailable",
-            "This link may have expired, been revoked or already been used.",
+            browser
+                .language
+                .text("Link unavailable", "Link indisponível"),
+            browser.language.text(
+                "This link may have expired, been revoked or already been used.",
+                "Este link pode ter expirado, sido revogado ou já ter sido usado.",
+            ),
         )),
         Err(StoreError::Database(_)) => {
             // Reuse the verified form without extending its original lifetime.
             let page = app.render(
+                browser.language,
                 "revoke-retry.html",
                 context! {form_token => form.form_token, revoke_token => form.revoke_token},
             )?;
@@ -378,8 +456,8 @@ async fn revoke(
     }
 }
 
-async fn closed(State(app): State<Shared>) -> Reply {
-    app.render("closed.html", context! {})
+async fn closed(State(app): State<Shared>, Extension(browser): Extension<Browser>) -> Reply {
+    app.render(browser.language, "closed.html", context! {})
 }
 
 pub(crate) const HEALTH_HEADER: &str = "x-secret-share-health";
@@ -432,7 +510,10 @@ mod tests {
 
         let response = reveal(
             State(app),
-            Extension(Browser(session)),
+            Extension(Browser {
+                session,
+                language: Language::English,
+            }),
             ConnectInfo(peer),
             Path(link.clone()),
             Form(Submission {
