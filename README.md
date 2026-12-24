@@ -8,10 +8,10 @@
 Opening the link shows a confirmation screen. The message stays hidden until you choose <strong>Reveal secret</strong>.</p>
 
 <p>
-  <a href="https://github.com/JuanFontes/one-time-secret-share/releases"><img src="https://img.shields.io/badge/Version-2.0.1-006657?style=for-the-badge" alt="Version 2.0.1"></a>
+  <a href="https://github.com/JuanFontes/one-time-secret-share/releases"><img src="https://img.shields.io/badge/Version-2.0.2-006657?style=for-the-badge" alt="Version 2.0.2"></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-Axum-B74928?style=for-the-badge&amp;logo=rust&amp;logoColor=white" alt="Rust and Axum"></a>
   <a href="src/store.rs"><img src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&amp;logo=sqlite&amp;logoColor=white" alt="SQLite"></a>
-  <a href="docker-compose.yml"><img src="https://img.shields.io/badge/Docker-Compose-1769C2?style=for-the-badge&amp;logo=docker&amp;logoColor=white" alt="Docker Compose"></a>
+  <a href="https://hub.docker.com/r/juanfontes/one-time-secret-share"><img src="https://img.shields.io/badge/Docker-Hub-1769C2?style=for-the-badge&amp;logo=docker&amp;logoColor=white" alt="Docker Hub"></a>
 </p>
 
 <p>
@@ -35,7 +35,35 @@ Opening the link shows a confirmation screen. The message stays hidden until you
 
 ## Quick start
 
-**Version 2.0.1 runs in one container.** Start Docker Desktop or Docker Engine with the Compose plugin. With Git installed, run these commands in Bash, Zsh or WSL.
+**Run the [Docker Hub image](https://hub.docker.com/r/juanfontes/one-time-secret-share) in one command.** Start Docker Desktop or Docker Engine. In Bash, Zsh or WSL, run the following command once. Docker downloads the Linux image for AMD64 or ARM64 and starts the server in the background.
+
+```sh
+docker run -d --name secret-share \
+  -p 127.0.0.1:5050:5050 \
+  -v secret-share-data:/data \
+  --read-only --cap-drop=ALL \
+  --security-opt=no-new-privileges \
+  juanfontes/one-time-secret-share:2.0.2
+```
+
+Open **[http://127.0.0.1:5050](http://127.0.0.1:5050)** on this computer and [try a link in two tabs](#try-it-in-two-tabs). To share across devices, [set up HTTPS](docs/guide.md#optional-https-access).
+
+| I want to… | Command |
+| --- | --- |
+| Check the server | `docker exec secret-share secret-share check` |
+| Stop it | `docker stop secret-share` |
+| Start it again | `docker start secret-share` |
+| Read recent logs | `docker logs --tail 50 secret-share` |
+
+The `secret-share-data` volume keeps your database and encryption key. Reuse it when [upgrading or changing ports](docs/guide.md#docker-hub). The example pins version `2.0.2`. The `latest` tag follows the newest release.
+
+**Already using Compose?** Keep using [your existing volume](#build-with-docker-compose). The command above starts with a separate volume.
+
+**Prefer a single executable?** [Install with Homebrew](#homebrew) or [run a downloaded or locally built executable](#run-from-the-terminal). The web interface is included. Choose one method per port.
+
+## Build with Docker Compose
+
+To build from source, install Git and the Docker Compose plugin. Run these commands in Bash, Zsh or WSL.
 
 ```sh
 git clone https://github.com/JuanFontes/one-time-secret-share.git
@@ -43,11 +71,7 @@ cd one-time-secret-share
 ./start.sh
 ```
 
-Open **[http://127.0.0.1:5050](http://127.0.0.1:5050)** on this computer and [try a link in two tabs](#try-it-in-two-tabs). To share across devices, [set up HTTPS](docs/guide.md#optional-https-access).
-
-The [startup script](start.sh) builds the Rust server and waits for it to be ready. On first start, the server generates an encryption key in the same Docker volume as the database. No `.env` file is required.
-
-**Prefer a single executable?** [Install with Homebrew](#homebrew) or [run a downloaded or locally built executable](#run-from-the-terminal). The web interface is included. Choose one method per port.
+The [startup script](start.sh) builds the Rust server and waits for [127.0.0.1:5050](http://127.0.0.1:5050) to be ready. On first start, the server generates an encryption key in the same Docker volume as the database. No `.env` file is required.
 
 **Coming from v1?** The Python version lives on [`legacy/v1`](https://github.com/JuanFontes/one-time-secret-share/tree/legacy/v1) and at [`v1.0.0`](https://github.com/JuanFontes/one-time-secret-share/tree/v1.0.0). Version 2.0 starts with a separate volume. [Plan the switch](docs/guide.md#upgrading-an-existing-installation) if you have pending links.
 
