@@ -1,0 +1,487 @@
+{
+  "language": {
+    "en": "Language",
+    "pt-BR": "Idioma",
+    "es": "Idioma"
+  },
+  "browser": {
+    "en": "Browser",
+    "pt-BR": "Navegador",
+    "es": "Navegador"
+  },
+  "maxBytes": {
+    "en": "{max} bytes max",
+    "pt-BR": "Máximo de {max} bytes",
+    "es": "Máximo de {max} bytes"
+  },
+  "expires": {
+    "en": "Expires",
+    "pt-BR": "Expira em",
+    "es": "Caduca el"
+  },
+  "local": {
+    "en": "Local mode",
+    "pt-BR": "Modo local",
+    "es": "Modo local"
+  },
+  "localOnly": {
+    "en": "One-time links work only on this device.",
+    "pt-BR": "Os links de uso único só funcionam neste dispositivo.",
+    "es": "Los enlaces de un solo uso solo funcionan en este dispositivo."
+  },
+  "manualCopy": {
+    "en": "Select the text above and use your device’s Copy command.",
+    "pt-BR": "Selecione o texto acima e use o comando Copiar do seu dispositivo.",
+    "es": "Selecciona el texto de arriba y usa la opción Copiar de tu dispositivo."
+  },
+  "theme": {
+    "en": "Theme",
+    "pt-BR": "Tema",
+    "es": "Tema"
+  },
+  "system": {
+    "en": "System",
+    "pt-BR": "Sistema",
+    "es": "Sistema"
+  },
+  "light": {
+    "en": "Light",
+    "pt-BR": "Claro",
+    "es": "Claro"
+  },
+  "dark": {
+    "en": "Dark",
+    "pt-BR": "Escuro",
+    "es": "Oscuro"
+  },
+  "createSecret": {
+    "en": "Create a secret",
+    "pt-BR": "Criar um segredo",
+    "es": "Crear un secreto"
+  },
+  "closed": {
+    "en": "Closed",
+    "pt-BR": "Página fechada",
+    "es": "Página cerrada"
+  },
+  "privateHidden": {
+    "en": "Private content is hidden. Closing the page does not revoke a link or clear your clipboard.",
+    "pt-BR": "O conteúdo privado está oculto. Fechar a página não revoga o link nem limpa a área de transferência.",
+    "es": "El contenido privado está oculto. Cerrar la página no revoca el enlace ni borra el portapapeles."
+  },
+  "error": {
+    "en": "Error",
+    "pt-BR": "Erro",
+    "es": "Error"
+  },
+  "shareSecret": {
+    "en": "Share a secret",
+    "pt-BR": "Compartilhar um segredo",
+    "es": "Compartir un secreto"
+  },
+  "anyoneWithLink": {
+    "en": "Anyone with the link can reveal your secret once.",
+    "pt-BR": "Qualquer pessoa com o link pode revelar seu segredo uma única vez.",
+    "es": "Cualquier persona que tenga el enlace puede revelar tu secreto una sola vez."
+  },
+  "secret": {
+    "en": "Secret",
+    "pt-BR": "Segredo",
+    "es": "Secreto"
+  },
+  "placeholder": {
+    "en": "Type or paste your secret",
+    "pt-BR": "Digite ou cole seu segredo",
+    "es": "Escribe o pega tu secreto"
+  },
+  "expiration": {
+    "en": "Expiration",
+    "pt-BR": "Validade",
+    "es": "Caducidad"
+  },
+  "duration1": {
+    "en": "1 minute",
+    "pt-BR": "1 minuto",
+    "es": "1 minuto"
+  },
+  "duration10": {
+    "en": "10 minutes",
+    "pt-BR": "10 minutos",
+    "es": "10 minutos"
+  },
+  "duration60": {
+    "en": "1 hour",
+    "pt-BR": "1 hora",
+    "es": "1 hora"
+  },
+  "duration1440": {
+    "en": "1 day",
+    "pt-BR": "1 dia",
+    "es": "1 día"
+  },
+  "expiryRule": {
+    "en": "The link expires at the first reveal or when this time runs out.",
+    "pt-BR": "O link expira na primeira leitura ou ao fim desse prazo.",
+    "es": "El enlace caduca al revelar el secreto o cuando se agota el plazo, lo que ocurra primero."
+  },
+  "createLink": {
+    "en": "Create link",
+    "pt-BR": "Criar link",
+    "es": "Crear enlace"
+  },
+  "submitWithin": {
+    "en": "Submit within 30 minutes of opening this page. After that, reopen the form before entering a secret.",
+    "pt-BR": "Envie em até 30 minutos após abrir esta página. Depois disso, abra o formulário novamente antes de digitar seu segredo.",
+    "es": "Envía el formulario en los 30 minutos posteriores a la apertura de esta página. Después de ese plazo, vuelve a abrirlo antes de escribir tu secreto."
+  },
+  "encrypted": {
+    "en": "Secrets are encrypted in storage. The server can read them.",
+    "pt-BR": "Os segredos são armazenados com criptografia. O servidor pode lê-los.",
+    "es": "Los secretos se almacenan cifrados. El servidor puede leerlos."
+  },
+  "linkHidden": {
+    "en": "The link is hidden. Closing this page does not revoke it.",
+    "pt-BR": "O link está oculto. Fechar esta página não revoga o link.",
+    "es": "El enlace está oculto. Cerrar esta página no lo revoca."
+  },
+  "linkReady": {
+    "en": "Link ready",
+    "pt-BR": "Link pronto",
+    "es": "Enlace listo"
+  },
+  "trustedChannel": {
+    "en": "Share this link through a trusted channel. Anyone with it can reveal the secret once.",
+    "pt-BR": "Envie este link por um canal de confiança. Qualquer pessoa com o link pode revelar o segredo uma única vez.",
+    "es": "Comparte este enlace por un canal de confianza. Cualquier persona que lo tenga puede revelar el secreto una sola vez."
+  },
+  "singleUseLink": {
+    "en": "One-time link",
+    "pt-BR": "Link de uso único",
+    "es": "Enlace de un solo uso"
+  },
+  "copyLink": {
+    "en": "Copy link",
+    "pt-BR": "Copiar link",
+    "es": "Copiar enlace"
+  },
+  "shareLink": {
+    "en": "Share link",
+    "pt-BR": "Compartilhar link",
+    "es": "Compartir enlace"
+  },
+  "showQR": {
+    "en": "Show QR code",
+    "pt-BR": "Mostrar QR Code",
+    "es": "Mostrar código QR"
+  },
+  "scanQR": {
+    "en": "Scan to open the preview. Anyone who scans can reveal the secret.",
+    "pt-BR": "Escaneie para abrir a prévia. Quem escanear o código poderá revelar o segredo.",
+    "es": "Escanea el código para abrir la vista previa. Cualquier persona que lo escanee podrá revelar el secreto."
+  },
+  "fromCreation": {
+    "en": " from creation",
+    "pt-BR": " a partir da criação",
+    "es": " desde la creación"
+  },
+  "createAnother": {
+    "en": "Create another",
+    "pt-BR": "Criar outro link",
+    "es": "Crear otro enlace"
+  },
+  "revokeLink": {
+    "en": "Revoke link",
+    "pt-BR": "Revogar link",
+    "es": "Revocar enlace"
+  },
+  "revokeWarning": {
+    "en": "Revoking the link stops future access. You can only do this from this page, and it can’t be undone.",
+    "pt-BR": "Revogar o link impede novos acessos. Só é possível fazer isso nesta página. A ação é irreversível.",
+    "es": "Revocar el enlace impide futuros accesos. Solo puedes hacerlo desde esta página. Esta acción es irreversible."
+  },
+  "confirmRevoke": {
+    "en": "Confirm revocation",
+    "pt-BR": "Confirmar revogação",
+    "es": "Confirmar revocación"
+  },
+  "refreshTitle": {
+    "en": "Refresh your preview",
+    "pt-BR": "Atualize a prévia",
+    "es": "Actualiza la vista previa"
+  },
+  "oneTimeAccess": {
+    "en": "One-time access",
+    "pt-BR": "Acesso único",
+    "es": "Acceso único"
+  },
+  "refreshReason": {
+    "en": "This form is no longer valid. Make sure cookies are enabled, then refresh the preview.",
+    "pt-BR": "Este formulário perdeu a validade. Confira se os cookies estão ativados e atualize a prévia.",
+    "es": "Este formulario ya no es válido. Comprueba que las cookies estén habilitadas y actualiza la vista previa."
+  },
+  "refreshPreview": {
+    "en": "Refresh preview",
+    "pt-BR": "Atualizar prévia",
+    "es": "Actualizar vista previa"
+  },
+  "refreshHint": {
+    "en": "Refreshing won’t reveal the secret or extend the link’s lifetime.",
+    "pt-BR": "Atualizar a prévia não revela o segredo nem prolonga a validade do link.",
+    "es": "Actualizar la vista previa no revela el secreto ni prolonga la vigencia del enlace."
+  },
+  "revealWarning": {
+    "en": "Revealing the secret uses the link. Save what you need before you reload or leave the page.",
+    "pt-BR": "Ao revelar o segredo, você usa o link. Salve o que precisar antes de recarregar ou sair da página.",
+    "es": "Al revelar el secreto se consume el enlace. Guarda lo que necesites antes de recargar o salir de la página."
+  },
+  "revealSecret": {
+    "en": "Reveal secret",
+    "pt-BR": "Revelar segredo",
+    "es": "Revelar secreto"
+  },
+  "revealHint": {
+    "en": "If the connection drops during the reveal, you may need a new link from the sender.",
+    "pt-BR": "Se a conexão cair ao revelar o segredo, talvez você precise pedir um novo link a quem enviou.",
+    "es": "Si se interrumpe la conexión al revelar el secreto, es posible que tengas que pedir un nuevo enlace al remitente."
+  },
+  "revokeUncertain": {
+    "en": "Revocation was not confirmed. The link may still work.",
+    "pt-BR": "A revogação não foi confirmada. O link ainda pode funcionar.",
+    "es": "No se ha confirmado la revocación. Es posible que el enlace aún funcione."
+  },
+  "revokePending": {
+    "en": "Revocation not confirmed",
+    "pt-BR": "Revogação não confirmada",
+    "es": "Revocación sin confirmar"
+  },
+  "revokeUnavailable": {
+    "en": "The service is temporarily unavailable. The link may still work.",
+    "pt-BR": "O serviço está temporariamente indisponível. O link ainda pode funcionar.",
+    "es": "El servicio no está disponible temporalmente. Es posible que el enlace aún funcione."
+  },
+  "keepOpen": {
+    "en": "Keep this tab open. Wait a few seconds, then try again.",
+    "pt-BR": "Mantenha esta aba aberta. Aguarde alguns segundos e tente novamente.",
+    "es": "Mantén esta pestaña abierta. Espera unos segundos y vuelve a intentarlo."
+  },
+  "retryRevoke": {
+    "en": "Retry revocation",
+    "pt-BR": "Tentar revogar de novo",
+    "es": "Reintentar revocación"
+  },
+  "linkRevoked": {
+    "en": "Link revoked",
+    "pt-BR": "Link revogado",
+    "es": "Enlace revocado"
+  },
+  "revokedNotice": {
+    "en": "This link can no longer reveal the secret. Anyone who saved a copy may still have it.",
+    "pt-BR": "Este link não revela mais o segredo. Quem salvou uma cópia ainda pode ter acesso a ela.",
+    "es": "Este enlace ya no permite revelar el secreto. Quienes hayan guardado una copia aún pueden tenerla."
+  },
+  "secretHidden": {
+    "en": "The secret is hidden. Copies on your device may still exist.",
+    "pt-BR": "O segredo está oculto. Ainda pode haver cópias no seu dispositivo.",
+    "es": "El secreto está oculto. Es posible que aún haya copias en tu dispositivo."
+  },
+  "secretRevealed": {
+    "en": "Secret revealed",
+    "pt-BR": "Segredo revelado",
+    "es": "Secreto revelado"
+  },
+  "linkUsed": {
+    "en": "This link has been used. Save what you need before you reload or leave the page.",
+    "pt-BR": "Este link já foi usado. Salve o que precisar antes de recarregar ou sair da página.",
+    "es": "Este enlace ya se ha usado. Guarda lo que necesites antes de recargar o salir de la página."
+  },
+  "yourSecret": {
+    "en": "Your secret",
+    "pt-BR": "Seu segredo",
+    "es": "Tu secreto"
+  },
+  "copySecret": {
+    "en": "Copy secret",
+    "pt-BR": "Copiar segredo",
+    "es": "Copiar secreto"
+  },
+  "hideClose": {
+    "en": "Hide and close",
+    "pt-BR": "Ocultar e fechar",
+    "es": "Ocultar y cerrar"
+  },
+  "closeHint": {
+    "en": "Closing this page won’t clear your clipboard or other saved copies.",
+    "pt-BR": "Fechar esta página não limpa a área de transferência nem apaga outras cópias salvas.",
+    "es": "Cerrar esta página no borra el portapapeles ni otras copias guardadas."
+  },
+  "formUnavailable": {
+    "en": "Form unavailable",
+    "pt-BR": "Formulário indisponível",
+    "es": "Formulario no disponible"
+  },
+  "reopen": {
+    "en": "Reopen the original page with cookies enabled and try again.",
+    "pt-BR": "Ative os cookies, abra a página original de novo e tente novamente.",
+    "es": "Habilita las cookies, vuelve a abrir la página original e inténtalo de nuevo."
+  },
+  "linkUnavailable": {
+    "en": "Link unavailable",
+    "pt-BR": "Link indisponível",
+    "es": "Enlace no disponible"
+  },
+  "invalidLink": {
+    "en": "This link is invalid, expired, revoked or already used. Ask the sender for a new link.",
+    "pt-BR": "Este link é inválido, expirou, foi revogado ou já foi usado. Peça um novo link a quem enviou.",
+    "es": "Este enlace no es válido, ha caducado, se ha revocado o ya se ha usado. Pide un enlace nuevo al remitente."
+  },
+  "alreadySubmitted": {
+    "en": "Already submitted",
+    "pt-BR": "Formulário já enviado",
+    "es": "Formulario ya enviado"
+  },
+  "duplicate": {
+    "en": "This form already created a link. No additional link was created.",
+    "pt-BR": "Este formulário já gerou um link. Nenhum outro link foi criado.",
+    "es": "Este formulario ya ha creado un enlace. No se ha creado otro."
+  },
+  "tooLarge": {
+    "en": "Message too large",
+    "pt-BR": "Mensagem muito grande",
+    "es": "Mensaje demasiado grande"
+  },
+  "shorten": {
+    "en": "Shorten the message to 16,384 UTF-8 bytes or fewer.",
+    "pt-BR": "Reduza a mensagem para no máximo 16.384 bytes em UTF-8.",
+    "es": "Reduce el mensaje a un máximo de 16.384 bytes en UTF-8."
+  },
+  "tooMany": {
+    "en": "Too many requests",
+    "pt-BR": "Muitas solicitações",
+    "es": "Demasiadas solicitudes"
+  },
+  "waitMinute": {
+    "en": "Wait one minute before trying again.",
+    "pt-BR": "Aguarde um minuto antes de tentar novamente.",
+    "es": "Espera un minuto antes de volver a intentarlo."
+  },
+  "unavailable": {
+    "en": "Temporarily unavailable",
+    "pt-BR": "Serviço temporariamente indisponível",
+    "es": "Servicio temporalmente no disponible"
+  },
+  "waitRetry": {
+    "en": "Please wait and try the original link again.",
+    "pt-BR": "Aguarde e tente abrir o link original novamente.",
+    "es": "Espera y vuelve a abrir el enlace original."
+  },
+  "somethingWrong": {
+    "en": "Something went wrong",
+    "pt-BR": "Algo deu errado",
+    "es": "Algo salió mal"
+  },
+  "tryLater": {
+    "en": "Please try again later.",
+    "pt-BR": "Tente novamente mais tarde.",
+    "es": "Vuelve a intentarlo más tarde."
+  },
+  "invalidRequest": {
+    "en": "Invalid request",
+    "pt-BR": "Solicitação inválida",
+    "es": "Solicitud no válida"
+  },
+  "checkAddress": {
+    "en": "Check the address and try again.",
+    "pt-BR": "Confira o endereço e tente novamente.",
+    "es": "Comprueba la dirección y vuelve a intentarlo."
+  },
+  "chooseExpiration": {
+    "en": "Choose a listed expiration time.",
+    "pt-BR": "Escolha uma das opções de validade.",
+    "es": "Elige uno de los plazos de caducidad de la lista."
+  },
+  "nonblank": {
+    "en": "Enter a nonblank message without null characters.",
+    "pt-BR": "Digite um segredo que não esteja em branco e não contenha caracteres nulos.",
+    "es": "Escribe un secreto que no esté en blanco ni contenga caracteres nulos."
+  },
+  "revokeMissing": {
+    "en": "This link may have expired, been revoked or already been used.",
+    "pt-BR": "Este link pode ter expirado, sido revogado ou já ter sido usado.",
+    "es": "Es posible que este enlace haya caducado, se haya revocado o ya se haya usado."
+  },
+  "shortenSecret": {
+    "en": "Shorten your secret to {max} bytes or fewer.",
+    "pt-BR": "Reduza o segredo para no máximo {max} bytes.",
+    "es": "Reduce el secreto a un máximo de {max} bytes."
+  },
+  "removeNull": {
+    "en": "Remove null characters from your secret.",
+    "pt-BR": "Remova os caracteres nulos do segredo.",
+    "es": "Elimina los caracteres nulos del secreto."
+  },
+  "enterSecret": {
+    "en": "Enter a secret with at least one non-space character.",
+    "pt-BR": "Digite um segredo com pelo menos um caractere que não seja um espaço.",
+    "es": "Escribe un secreto con al menos un carácter que no sea un espacio."
+  },
+  "refreshFailed": {
+    "en": "Couldn’t refresh the form. Your draft is still here. Try again.",
+    "pt-BR": "Não foi possível atualizar o formulário. Seu rascunho continua aqui. Tente novamente.",
+    "es": "No se ha podido actualizar el formulario. Tu borrador sigue aquí. Vuelve a intentarlo."
+  },
+  "copied": {
+    "en": "Copied",
+    "pt-BR": "Copiado",
+    "es": "Copiado"
+  },
+  "copyFailed": {
+    "en": "Couldn’t copy. Use your device’s Copy command on the selected text.",
+    "pt-BR": "Não foi possível copiar. Use o comando Copiar do seu dispositivo no texto selecionado.",
+    "es": "No se ha podido copiar. Usa la opción Copiar de tu dispositivo con el texto seleccionado."
+  },
+  "shareFailed": {
+    "en": "Couldn’t share. Use Copy link instead.",
+    "pt-BR": "Não foi possível compartilhar. Use Copiar link.",
+    "es": "No se ha podido compartir. Usa la opción Copiar enlace."
+  },
+  "hideQR": {
+    "en": "Hide QR code",
+    "pt-BR": "Ocultar QR Code",
+    "es": "Ocultar código QR"
+  },
+  "expiredCreate": {
+    "en": "The time limit has passed. Create a new link to share again.",
+    "pt-BR": "O prazo terminou. Crie outro link para compartilhar de novo.",
+    "es": "El plazo ha vencido. Crea otro enlace para volver a compartir el secreto."
+  },
+  "expiredAsk": {
+    "en": "The time limit has passed. Ask the sender for a new link.",
+    "pt-BR": "O prazo terminou. Peça um novo link a quem enviou.",
+    "es": "El plazo ha vencido. Pide un enlace nuevo al remitente."
+  },
+  "linkExpired": {
+    "en": "Link expired",
+    "pt-BR": "Link expirado",
+    "es": "Enlace caducado"
+  },
+  "hoursLeft": {
+    "en": "{major} hr {minor} min left",
+    "pt-BR": "{major} h {minor} min restantes",
+    "es": "{major} h {minor} min restantes"
+  },
+  "minutesLeft": {
+    "en": "{major} min {minor} sec left",
+    "pt-BR": "{major} min {minor} s restantes",
+    "es": "{major} min {minor} s restantes"
+  },
+  "secondsLeft": {
+    "en": "{minor} sec left",
+    "pt-BR": "{minor} s restantes",
+    "es": "{minor} s restantes"
+  },
+  "secondLeft": {
+    "en": "1 sec left",
+    "pt-BR": "1 s restante",
+    "es": "1 s restante"
+  }
+}

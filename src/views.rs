@@ -6,14 +6,15 @@ use axum::{
     },
     response::{IntoResponse, Response},
 };
-use minijinja::{AutoEscape, Environment, Error, State, Value, context};
+use minijinja::{AutoEscape, Environment, Error, Value, context};
 use qrcode::{Color, QrCode};
-use std::fmt::Write;
+use std::{collections::HashMap, fmt::Write};
 
 #[derive(Clone, Copy)]
 pub(crate) enum Language {
     English,
     Portuguese,
+    Spanish,
 }
 
 impl Language {
@@ -41,6 +42,7 @@ impl Language {
         let mut parts = fields.next()?.trim().split('-');
         let language = match parts.next()? {
             tag if tag.eq_ignore_ascii_case("pt") => Self::Portuguese,
+            tag if tag.eq_ignore_ascii_case("es") => Self::Spanish,
             tag if tag.eq_ignore_ascii_case("en") => Self::English,
             _ => return None,
         };
@@ -70,15 +72,16 @@ impl Language {
         Some((language, quality))
     }
 
-    pub(crate) fn text(self, en: &'static str, pt: &'static str) -> &'static str {
+    pub(crate) fn text(self, en: &'static str, pt: &'static str, es: &'static str) -> &'static str {
         match self {
             Self::English => en,
             Self::Portuguese => pt,
+            Self::Spanish => es,
         }
     }
 
     pub(crate) fn tag(self) -> &'static str {
-        self.text("en", "pt-BR")
+        self.text("en", "pt-BR", "es")
     }
 }
 
@@ -107,7 +110,13 @@ fn static_file(name: &str) -> Option<(&'static str, &'static str)> {
         ),
         "app.js" => (
             "text/javascript; charset=utf-8",
-            include_str!("../app/static/app.js"),
+            // Share the static catalog with the templates without another request.
+            concat!(
+                "\"use strict\";\nconst messages = ",
+                include_str!("../app/static/messages.json"),
+                ";\n",
+                include_str!("../app/static/app.js"),
+            ),
         ),
         "styles.css" => (
             "text/css; charset=utf-8",
@@ -133,14 +142,10 @@ pub(crate) async fn asset(Path(name): Path<String>) -> Response {
 pub(crate) fn templates() -> Result<Environment<'static>, Error> {
     let mut env = Environment::new();
     env.set_auto_escape_callback(|_| AutoEscape::Html);
-    env.add_function("t", |state: &State, en: String, pt: String| {
-        if state.lookup("lang").as_ref().and_then(Value::as_str) == Some(Language::Portuguese.tag())
-        {
-            pt
-        } else {
-            en
-        }
-    });
+    let messages: HashMap<String, HashMap<String, String>> =
+        serde_json::from_str(include_str!("../app/static/messages.json"))
+            .expect("valid embedded translations");
+    env.add_global("messages", messages);
     env.add_filter("link_qr", link_qr);
     env.add_filter("thousands", |bytes: usize, separator: &str| {
         let mut text = bytes.to_string();
@@ -172,6 +177,51 @@ pub(crate) fn templates() -> Result<Environment<'static>, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_message_has_all_supported_translations() {
+        let messages: HashMap<String, HashMap<String, String>> =
+            serde_json::from_str(include_str!("../app/static/messages.json")).unwrap();
+        for (key, translations) in messages {
+            for language in [Language::English, Language::Portuguese, Language::Spanish] {
+                let tag = language.tag();
+                assert!(
+                    translations
+                        .get(tag)
+                        .is_some_and(|text| !text.trim().is_empty()),
+                    "missing {tag} translation for {key}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn spanish_respects_weights_and_renders_without_scripts() {
+        let mut headers = HeaderMap::new();
+        for (accept, tag) in [
+            ("fr, ES-419;q=0.8, en;q=0.7", "es"),
+            ("es-MX, pt-BR", "es"),
+            ("pt;q=0.8, es;q=0.7", "pt-BR"),
+            ("es;q=0, es-!;q=1", "en"),
+        ] {
+            headers.insert(ACCEPT_LANGUAGE, accept.parse().unwrap());
+            assert_eq!(Language::requested(&headers).tag(), tag);
+        }
+        let html = templates()
+            .unwrap()
+            .get_template("result.html")
+            .unwrap()
+            .render(context! {
+                lang => "es", expire => "1440", local_only => true,
+                expires_at => "2026-12-17T15:30:00Z", remaining_ms => 59990,
+            })
+            .unwrap();
+        assert!(html.contains("<h1>Enlace listo</h1>"));
+        assert!(html.contains("1 día desde la creación"));
+        assert!(html.contains("17/12/2026 15:30:00 UTC"));
+        assert!(html.contains("Selecciona el texto"));
+        assert!(!html.contains("Link ready"));
+    }
 
     #[test]
     fn editor_keeps_the_selected_duration_and_utf8_limit() {

@@ -1,44 +1,44 @@
 {% extends "base.html" %}
-{% block title %}{{ t('Share a secret', 'Compartilhar um segredo') }}{% endblock %}
+{% set title = 'shareSecret' %}
 {% block content %}
-{{ sender_guidance(t('Anyone with the link can reveal your secret once.', 'Qualquer pessoa com o link pode revelar seu segredo uma única vez.')) }}
+{{ sender_guidance('anyoneWithLink') }}
 <form action="/" method="post" autocomplete="off" data-refresh-after="{{ refresh_after }}">
     <input type="hidden" name="form_token" value="{{ form_token }}">
     <div class="field">
         <div class="label-row">
-            <label for="secret">{{ t('Secret', 'Segredo') }}</label>
-            <span class="hint" id="size">{{ t(max_bytes | thousands(',') ~ ' bytes max', 'Máximo de ' ~ max_bytes | thousands('.') ~ ' bytes') }}</span>
+            <label for="secret">{{ ui('secret') }}</label>
+            <span class="hint" id="size">{{ t('maxBytes') | replace('{max}', max_bytes | thousands(',' if lang | default('en') == 'en' else '.')) }}</span>
         </div>
         <textarea id="secret" name="secret" rows="6" required spellcheck="false"
             autocomplete="off" autocapitalize="off" autocorrect="off"
-            placeholder="{{ t('Type or paste your secret', 'Digite ou cole seu segredo') }}" data-max-bytes="{{ max_bytes }}"
+            placeholder="{{ t('placeholder') }}" data-max-bytes="{{ max_bytes }}"
             aria-describedby="size secret-error"
             {% if error and error_field != 'expire' %}aria-invalid="true" autofocus{% endif %}></textarea>
-        <p class="error" id="secret-error" role="alert">{% if error and error_field != 'expire' %}{{ error }}{% endif %}</p>
+        <p class="error" id="secret-error" role="alert">{% if error and error_field != 'expire' %}{{ ui(error) }}{% endif %}</p>
     </div>
     <div class="field">
-        <label for="expire">{{ t('Expiration', 'Validade') }}</label>
+        <label for="expire">{{ ui('expiration') }}</label>
         <div class="select">
             {{ icon('clock') }}
             <select id="expire" name="expire" required aria-describedby="expiry-rule expiry-error"
                 {% if error and error_field == 'expire' %}aria-invalid="true" autofocus{% endif %}>
-                {% for value, label in [('1', t('1 minute', '1 minuto')), ('10', t('10 minutes', '10 minutos')), ('60', t('1 hour', '1 hora')), ('1440', t('1 day', '1 dia'))] %}
-                <option value="{{ value }}"{% if expire == value %} selected{% endif %}>{{ label }}</option>
+                {% for value in ['1', '10', '60', '1440'] %}
+                <option value="{{ value }}"{% if expire == value %} selected{% endif %}>{{ t('duration' ~ value) }}</option>
                 {% endfor %}
             </select>
             {{ icon('chevron') }}
         </div>
-        <p class="hint" id="expiry-rule">{{ t('The link expires at the first reveal or when this time runs out.', 'O link expira na primeira leitura ou ao fim desse prazo.') }}</p>
-        <p class="error" id="expiry-error" role="alert">{% if error and error_field == 'expire' %}{{ error }}{% endif %}</p>
+        <p class="hint" id="expiry-rule">{{ ui('expiryRule') }}</p>
+        <p class="error" id="expiry-error" role="alert">{% if error and error_field == 'expire' %}{{ ui(error) }}{% endif %}</p>
     </div>
-    <button type="submit" class="button primary">{{ icon('link') }} {{ t('Create link', 'Criar link') }}</button>
+    <button type="submit" class="button primary">{{ icon('link') }} {{ ui('createLink') }}</button>
     <p class="error" id="refresh-error" role="alert"></p>
-    <noscript><p class="hint">{{ t('Submit within 30 minutes of opening this page. After that, reopen the form before entering a secret.', 'Envie em até 30 minutos após abrir esta página. Depois disso, abra o formulário novamente antes de digitar seu segredo.') }}</p></noscript>
+    <noscript><p class="hint">{{ ui('submitWithin') }}</p></noscript>
 </form>
 {% endblock %}
 {% block footer %}
 <footer class="hint">
     {{ icon('lock') }}
-    <span>{{ t('Secrets are encrypted in storage. The server can read them.', 'Os segredos são armazenados com criptografia. O servidor pode lê-los.') }}</span>
+    {{ ui('encrypted') }}
 </footer>
 {% endblock %}

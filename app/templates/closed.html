@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ t('Closed', 'Página fechada') }}{% endblock %}
+{% set title = 'closed' %}
 {% block content %}
-<p>{{ t('Private content is hidden. Closing the page does not revoke a link or clear your clipboard.', 'O conteúdo privado está oculto. Fechar a página não revoga o link nem limpa a área de transferência.') }}</p>
-<a class="action" href="/">{{ t('Create a secret', 'Criar um segredo') }}</a>
+<p>{{ ui('privateHidden') }}</p>
+<a class="action" href="/">{{ ui('createSecret') }}</a>
 {% endblock %}

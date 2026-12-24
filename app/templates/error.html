@@ -1,7 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ title }}{% endblock %}
 {% block content %}
-<p>{{ message }}</p>
-<a class="action" href="/">{{ t('Create a secret', 'Criar um segredo') }}</a>
-<p class="hint">{{ t('Error', 'Erro') }} {{ code }}</p>
+<p>{{ ui(message) }}</p>
+<a class="action" href="/">{{ ui('createSecret') }}</a>
+<p class="hint">{{ ui('error') }} {{ code }}</p>
 {% endblock %}

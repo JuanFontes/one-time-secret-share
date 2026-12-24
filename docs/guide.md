@@ -11,7 +11,7 @@ Use the [quick start](../README.md#quick-start) to run the [prebuilt image](http
 - **Check readiness.** Run `docker exec secret-share secret-share check`. Success is silent. If it fails, inspect `docker logs --tail 50 secret-share`.
 - **Restart.** Run `docker stop secret-share` and then `docker start secret-share`. The container keeps its original image and settings.
 - **Change ports.** In the quick start, replace `-p 127.0.0.1:5050:5050` with `-e PORT=5051 -p 127.0.0.1:5051:5051`. Open [127.0.0.1:5051](http://127.0.0.1:5051). Keep the host and container ports equal for local links.
-- **Upgrade.** Pull the desired tag first, for example `docker pull juanfontes/one-time-secret-share:2.2.0`. Confirm the current container uses the named volume with `docker inspect secret-share --format '{{json .Mounts}}'`. Stop it, remove only the stopped container with `docker rm secret-share` and repeat the quick start with the new tag, the same volume and any custom options. Pulling an image alone leaves the running version unchanged.
+- **Upgrade.** Pull the desired tag first, for example `docker pull juanfontes/one-time-secret-share:2.3.0`. Confirm the current container uses the named volume with `docker inspect secret-share --format '{{json .Mounts}}'`. Stop it, remove only the stopped container with `docker rm secret-share` and repeat the quick start with the new tag, the same volume and any custom options. Pulling an image alone leaves the running version unchanged.
 
 ### Docker Compose
 
@@ -119,9 +119,13 @@ With JavaScript, submitting a draft after 29 minutes first requests a fresh edit
 
 ### Language and theme
 
-The web app reads each browser’s language preferences separately. Portuguese variants use Brazilian Portuguese. English is the fallback. The URL stays the same across languages. Times use the browser’s time zone with JavaScript and UTC without it.
+The language menu next to the theme starts on **Browser**. The server uses the first supported language by preference, with English as the fallback. Portuguese variants use Brazilian Portuguese. Spanish variants use Spanish. Each person opens the same URL in their own language.
 
-**System** follows your device, including changes while a page is open. With JavaScript, use the menu in the header to select **Light** or **Dark** without reloading the page. The app saves only this choice in local storage. Selecting **System** removes it. If storage is blocked, the choice lasts for the current page.
+With JavaScript, choose **Português (Brasil)**, **Español** or **English** at any point. Only the interface changes. Your draft, one-time link, original deadline and secret text stay intact. Changing languages does not reload the page or submit a form.
+
+The theme menu offers **Light**, **Dark** and **System**. The app saves only language and theme preferences in local storage. Choose **Browser** or **System** to remove the corresponding preference. When storage is blocked, a choice lasts for the current page.
+
+Without JavaScript, the menus stay hidden. The app follows the browser language and system theme. Deadlines use UTC instead of the browser’s time zone.
 
 ### Expiration and revocation
 
@@ -263,7 +267,7 @@ The [revocation tests](../tests/browser/revoke.test.js) run the local executable
 
 The [QR test](../tests/browser/qr.test.js) decodes a mobile screenshot, compares it with the issued link and checks that the countdown removes the code.
 
-The [language tests](../tests/browser/language.test.js) cover translated errors, cross-language delivery and forms without JavaScript. The [theme tests](../tests/browser/theme.test.js) check system changes and blocked storage. The [sharing tests](../tests/browser/share.test.js) simulate the Web Share API to verify the payload, cancellation and copy fallback.
+The [language tests](../tests/browser/language.test.js) cover switching during creation and after a reveal, translated errors, cross-language delivery and forms without JavaScript. The [theme tests](../tests/browser/theme.test.js) check system changes and blocked storage. The [sharing tests](../tests/browser/share.test.js) simulate the Web Share API to verify the payload, cancellation and copy fallback.
 
 The [smoke test](../tests/smoke.mjs) races two readers for each of ten messages after GET and HEAD previews. Each pair must produce exactly one successful reveal. The [browser tests](../tests/browser/app.test.js) cover small screens, draft recovery, duplicate submissions, clock changes during the countdown, deadlines without JavaScript, clipboard denial, browser history and one-time access. They include automated accessibility checks. Also review keyboard and screen reader behavior manually.
 

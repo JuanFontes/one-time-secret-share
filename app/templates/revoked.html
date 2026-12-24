@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ t('Link revoked', 'Link revogado') }}{% endblock %}
+{% set title = 'linkRevoked' %}
 {% block content %}
-<p>{{ t('This link can no longer reveal the secret. Anyone who saved a copy may still have it.', 'Este link não revela mais o segredo. Quem salvou uma cópia ainda pode ter acesso a ela.') }}</p>
-<a class="action" href="/">{{ t('Create another', 'Criar outro link') }}</a>
+<p>{{ ui('revokedNotice') }}</p>
+<a class="action" href="/">{{ ui('createAnother') }}</a>
 {% endblock %}
