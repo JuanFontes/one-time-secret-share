@@ -319,7 +319,11 @@ async fn reveal(
     Path(key): Path<String>,
     Form(form): Form<Submission>,
 ) -> Reply {
-    app.verify(&browser, &format!("reveal:{key}"), &form, FORM_LIFETIME)?;
+    if let Err(status) = app.verify(&browser, &format!("reveal:{key}"), &form, FORM_LIFETIME) {
+        // Offer the same fresh preview for every link without consulting the store.
+        let page = app.render("reveal.html", context! {refresh => true})?;
+        return Ok((status, page).into_response());
+    }
     app.limit(&app.signer.bucket("reveal", addr.ip()), 60)
         .await?;
     let secret = app
@@ -370,4 +374,74 @@ pub(crate) const HEALTH_HEADER: &str = "x-secret-share-health";
 async fn health(State(app): State<Shared>) -> Result<impl IntoResponse, Status> {
     app.store.check_ready().await.map_err(storage_failure)?;
     Ok(([(HEALTH_HEADER, "ready")], "ok\n"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clap::Parser;
+    use fernet::{Fernet, MultiFernet};
+
+    #[tokio::test]
+    async fn expired_reveal_form_leaves_a_live_link_unused() {
+        let dir = tempfile::tempdir().unwrap();
+        let key = Fernet::generate_key();
+        let cipher = MultiFernet::new(vec![Fernet::new(&key).unwrap()]);
+        let store = Store::open(&dir.path().join("secrets.db"), cipher)
+            .await
+            .unwrap();
+        let (link, _) = store
+            .save("test message", 60, "intent", "revoke")
+            .await
+            .unwrap();
+        let signer = Signer::new(&key);
+        let (session, _) = signer.session(None);
+        let form_token = signer.issue(
+            &session,
+            &format!("reveal:{link}"),
+            now() - FORM_LIFETIME - 1,
+        );
+        let peer = SocketAddr::from(([127, 0, 0, 1], 5050));
+        let app = Arc::new(App {
+            templates: views::templates().unwrap(),
+            store: store.clone(),
+            origin: crate::Options::parse_from([
+                "secret-share",
+                "--origin",
+                "https://share.example.org",
+            ])
+            .origin(peer)
+            .unwrap(),
+            signer,
+            creations: 20,
+            global_creations: 120,
+        });
+
+        let response = reveal(
+            State(app),
+            Extension(Browser(session)),
+            ConnectInfo(peer),
+            Path(link.clone()),
+            Form(Submission {
+                form_token,
+                ..Default::default()
+            }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(response.status(), Status::FORBIDDEN);
+        let body = axum::body::to_bytes(response.into_body(), 65536)
+            .await
+            .unwrap();
+        let html = std::str::from_utf8(&body).unwrap();
+        assert!(html.contains(r#"<form method="get">"#));
+        assert!(!html.contains("form_token"));
+        assert!(!html.contains(&link));
+        assert!(!html.contains("test message"));
+        assert_eq!(
+            store.consume(&link).await.unwrap().as_deref(),
+            Some("test message")
+        );
+        assert!(store.consume(&link).await.unwrap().is_none());
+    }
 }

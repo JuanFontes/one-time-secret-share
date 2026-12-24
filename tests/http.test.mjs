@@ -95,13 +95,18 @@ test('signed forms bind the browser, action and link, and block duplicate creati
         const reader = await form(path);
         assert.equal((await post(other.path, reader)).status, 403);
         assert.equal((await post('/', reader, { secret: 'wrong action' })).status, 403);
-        assert.equal((await post(path, { ...reader, token: reader.token + 'x' })).status, 403);
+        const invalid = { ...reader, token: reader.token + 'x' };
+        const rejected = await post(path, invalid);
+        assert.equal(rejected.status, 403);
+        assert.match(rejected.html, /Refresh preview/);
+        assert.equal((await post('/secret/unknown', invalid)).html, rejected.html);
 
         const revoke = { cookie: sender.cookie, token: field(html, 'form_token') };
         const fields = { revoke_token: field(html, 'revoke_token') };
         assert.equal((await post('/revoke', { ...revoke, cookie: reader.cookie }, fields)).status, 403);
         assert.equal((await post('/revoke', revoke, fields)).status, 200);
         assert.equal((await post('/revoke', revoke, fields)).status, 404);
+        assert.equal((await post(path, invalid)).html, rejected.html);
         assert.equal((await post(path, reader)).status, 404);
         assert.equal((await post('/', sender, { secret: 'replay' })).status, 409);
     });

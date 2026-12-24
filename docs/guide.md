@@ -93,6 +93,8 @@ With JavaScript, submitting a draft after 29 minutes first requests a fresh edit
 
 ### Expiration and revocation
 
+The preview form is valid for 30 minutes. If you leave it open longer or your browser session changes, enable cookies and choose **Refresh preview**. This reloads the confirmation screen without revealing the message or extending the deadline. Choose **Reveal secret** when ready. This also works without JavaScript.
+
 Keep the **Link ready** tab open if you might need to revoke a link. The countdown estimates the time left using the duration supplied by the server. It can lag after device sleep. The server enforces the deadline even if the tab is suspended. Without JavaScript, the page shows the original duration and the UTC deadline.
 
 Choose **Revoke link** and **Confirm revocation** to cancel an unused link. If the server shows **Revocation not confirmed**, the link may still work. Keep the tab open, wait a few seconds and choose **Retry revocation**. This reuses the original signed form in the same browser. It does not extend the deadline. Closing the tab loses the retry option.
