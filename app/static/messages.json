@@ -4,11 +4,6 @@
     "pt-BR": "Idioma",
     "es": "Idioma"
   },
-  "browser": {
-    "en": "Browser",
-    "pt-BR": "Navegador",
-    "es": "Navegador"
-  },
   "maxBytes": {
     "en": "{max} bytes max",
     "pt-BR": "Máximo de {max} bytes",

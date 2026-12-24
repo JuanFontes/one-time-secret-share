@@ -119,11 +119,11 @@ With JavaScript, submitting a draft after 29 minutes first requests a fresh edit
 
 ### Language and theme
 
-The language menu next to the theme starts on **Browser**. The server uses the first supported language by preference, with English as the fallback. Portuguese variants use Brazilian Portuguese. Spanish variants use Spanish. Each person opens the same URL in their own language.
+The menu next to the theme shows **Language** in English or **Idioma** in Portuguese and Spanish when it follows your browser. The server uses the first supported language by preference, with English as the fallback. Portuguese variants use Brazilian Portuguese. Spanish variants use Spanish. Each person opens the same URL in their own language.
 
 With JavaScript, choose **Português (Brasil)**, **Español** or **English** at any point. Only the interface changes. Your draft, one-time link, original deadline and secret text stay intact. Changing languages does not reload the page or submit a form.
 
-The theme menu offers **Light**, **Dark** and **System**. The app saves only language and theme preferences in local storage. Choose **Browser** or **System** to remove the corresponding preference. When storage is blocked, a choice lasts for the current page.
+The theme menu offers **Light**, **Dark** and **System**. The app saves only language and theme preferences in local storage. Choose **Language** or **Idioma** to follow the browser again. Choose **System** to follow the device theme. When storage is blocked, a choice lasts for the current page.
 
 Without JavaScript, the menus stay hidden. The app follows the browser language and system theme. Deadlines use UTC instead of the browser’s time zone.
 
