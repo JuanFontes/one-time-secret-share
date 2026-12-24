@@ -37,7 +37,7 @@ docker run -d --name secret-share \
   -v secret-share-data:/data \
   --read-only --cap-drop=ALL \
   --security-opt=no-new-privileges \
-  juanfontes/one-time-secret-share:2.1.0
+  juanfontes/one-time-secret-share:2.1.1
 ```
 
 Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `docker stop secret-share` and start again with `docker start secret-share`.
@@ -69,8 +69,8 @@ Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `do
 | [![Create a link for a fictional locker code with a ten-minute timer](website/images/create-screen.jpg)](website/images/create-screen.jpg) | [![The recipient can copy the locker code after the reveal](website/images/reveal-screen.jpg)](website/images/reveal-screen.jpg) |
 
 1. **Create.** Type `Meet at gate 4` in the first tab. Keep the default **10 minutes** and select **Create link**.
-2. **Preview.** Choose **Copy link** and open it in a second tab. Refresh the confirmation screen. The message stays hidden.
-3. **Reveal.** Select **Reveal secret** and copy the text before leaving. Reopen the link. Builds from `main` show **Link unavailable** immediately. In 2.1.0, select **Reveal secret** again to see that message.
+2. **Preview.** Choose **Copy link** and open it in a second tab. Check the countdown above **Reveal secret**. Refreshing keeps the original deadline and leaves the message hidden.
+3. **Reveal.** Select **Reveal secret** and copy the text before leaving. Reopen the link. You’ll see **Link unavailable** immediately.
 
 **Opening on your phone?** With [HTTPS configured](docs/guide.md#open-a-link-on-a-phone), choose **Show QR code** on the sender’s screen. Scan it to open the preview. Treat the QR code like the link itself. The button requires JavaScript and stays hidden in local mode.
 
@@ -81,7 +81,7 @@ Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `do
 - **One successful reveal.** If two people submit the reveal form at the same time, only one gets the message.
 - **Four expiration options.** Choose 1 minute, 10 minutes, 1 hour or 1 day. Revoke a pending link at any time.
 - **Preview before revealing.** Ordinary `GET` and `HEAD` requests leave the link intact. A client that submits the reveal form can consume it.
-- **Recipient countdown (source builds after 2.1.0).** Check the [time left](docs/guide.md#expiration-and-revocation) before revealing a message. The deadline tells anyone with the URL that the link was pending when the page loaded.
+- **Recipient countdown.** Check the [time left](docs/guide.md#expiration-and-revocation) before revealing a message. The deadline tells anyone with the URL that the link was pending when the page loaded.
 - **Local diagnostics.** Run [`secret-share doctor`](docs/guide.md#diagnose-an-installation) with the same settings as the server to check readiness, storage, keys and link configuration.
 - **Self-contained server.** The executable includes the web interface and SQLite. It generates a local encryption key on first start.
 

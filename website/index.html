@@ -69,14 +69,14 @@
           <a href="images/create-screen.jpg" aria-current="step" data-alt="A sample message with a locker code, a ten-minute timer and Create link">
             <span>01</span><div><h3>Set a timer.</h3><p>Choose a minute, ten minutes, an hour or a day. Send the link through a trusted channel.</p></div>
           </a>
-          <a href="images/confirm-screen.jpg" data-alt="The One-time access confirmation shows a Reveal secret button without the message">
-            <span>02</span><div><h3>Open the link.</h3><p>Open the preview without using the link. On a reachable HTTPS server, you can also scan a QR code.</p></div>
+          <a href="images/confirm-screen.jpg" data-alt="A countdown and expiration date appear above Reveal secret. The message is still hidden.">
+            <span>02</span><div><h3>Open the link.</h3><p>Check the time left before you reveal the message. Opening the preview leaves the link intact.</p></div>
           </a>
           <a href="images/reveal-screen.jpg" data-alt="The revealed locker code with Copy secret and Hide and close controls">
             <span>03</span><div><h3>Reveal the message.</h3><p>The server deletes the stored message before responding. Copy what you need before leaving.</p></div>
           </a>
-          <a href="images/used-screen.jpg" data-alt="Link unavailable after a second attempt to reveal the message">
-            <span>04</span><div><h3>Try the same link again.</h3><p>A second reveal shows “Link unavailable.” If two people try at once, only one can get the message.</p></div>
+          <a href="images/used-screen.jpg" data-alt="Link unavailable when someone reopens a used link">
+            <span>04</span><div><h3>Try the same link again.</h3><p>Reopening a used link shows “Link unavailable” right away. If two people try at once, only one can get the message.</p></div>
           </a>
         </div>
         <p class="step-summary">Choose a minute, ten minutes, an hour or a day. Send the link through a trusted channel.</p>
@@ -90,7 +90,7 @@
     </section>
     <section id="docker" class="split section" aria-labelledby="docker-title">
       <div>
-        <p class="label">Local setup · v2.1.0</p>
+        <p class="label">Local setup · v2.1.1</p>
         <h2 id="docker-title">Your machine.<br>Your key.</h2>
         <p>Run the prebuilt server from Docker Hub or install it with Homebrew. Docker keeps your database and key in a volume. The Homebrew command stores them in your home directory.</p>
         <a class="text-link" href="https://github.com/JuanFontes/one-time-secret-share#quick-start">Read the setup guide <svg aria-hidden="true"><use href="images/icons.svg#arrow-right"/></svg></a>
@@ -109,7 +109,7 @@
   -v secret-share-data:/data \
   --read-only --cap-drop=ALL \
   --security-opt=no-new-privileges \
-  juanfontes/one-time-secret-share:2.1.0</code></pre>
+  juanfontes/one-time-secret-share:2.1.1</code></pre>
         </div>
         <p class="small">Run once in Bash, Zsh or WSL. Docker pulls the <a href="https://hub.docker.com/r/juanfontes/one-time-secret-share">AMD64 or ARM64 image</a>. Open <code>127.0.0.1:5050</code>. Stop with <code>docker stop secret-share</code> and restart with <code>docker start secret-share</code>.</p>
         <div id="homebrew">
