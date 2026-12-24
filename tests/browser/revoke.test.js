@@ -11,7 +11,7 @@ const heading = (page, name) => page.getByRole('heading', { name, exact: true })
 async function confirmWhileBusy(sender, dir) {
     const db = new DatabaseSync(join(dir, 'secrets.db'));
     try {
-        db.exec('BEGIN IMMEDIATE');
+        db.exec('PRAGMA busy_timeout = 2000; BEGIN IMMEDIATE');
         await click(sender, 'Confirm revocation');
         await heading(sender, 'Revocation not confirmed');
     } finally {

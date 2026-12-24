@@ -100,7 +100,7 @@ test('previews show the original deadline only while a link is pending', async t
         const stale = await form(expired.path);
         const db = new DatabaseSync(join(dir, 'secrets.db'));
         try {
-            db.exec('UPDATE secrets SET expires_at = unixepoch()');
+            db.exec('PRAGMA busy_timeout = 2000; UPDATE secrets SET expires_at = unixepoch()');
         } finally {
             db.close();
         }
@@ -179,7 +179,7 @@ test('a busy database lets the original sender retry revocation without sharing 
         const db = new DatabaseSync(join(dir, 'secrets.db'));
         let busy;
         try {
-            db.exec('BEGIN IMMEDIATE');
+            db.exec('PRAGMA busy_timeout = 2000; BEGIN IMMEDIATE');
             busy = await post('/revoke', credentials, fields);
         } finally {
             db.close();

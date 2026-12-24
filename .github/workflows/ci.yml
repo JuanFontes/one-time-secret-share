@@ -82,7 +82,7 @@ jobs:
             SECRET_SHARE_BINARY=./secret-share node --test --test-timeout=30000 \
               tests/browser/{language,qr,revoke,share,theme}.test.js
           fi
-      - name: Check one-time delivery when upgrading from v2.1.1
+      - name: Check one-time delivery when upgrading from v2.2.0
         if: matrix.name == 'linux-x86_64'
         env:
           PREVIOUS_SECRET_SHARE_BINARY: ${{ runner.temp }}/secret-share
@@ -91,9 +91,9 @@ jobs:
           (
             cd "$RUNNER_TEMP"
             curl --fail --silent --show-error --location --retry 2 --connect-timeout 10 --max-time 60 \
-              'https://github.com/JuanFontes/one-time-secret-share/releases/download/v2.1.1/secret-share-2.1.1-linux-x86_64.tar.gz' \
+              'https://github.com/JuanFontes/one-time-secret-share/releases/download/v2.2.0/secret-share-2.2.0-linux-x86_64.tar.gz' \
               --output previous.tar.gz
-            echo '655c29b2fa1e2015eaaa93f98b71f22e2aded16d77681b698ee2fc7d3ce7986b  previous.tar.gz' | sha256sum --check
+            echo '6241c2390ce9aef7614bb82941eaca64043aa7f1a4f25720076dbc29cd40657d  previous.tar.gz' | sha256sum --check
             tar -xzf previous.tar.gz secret-share
             ./secret-share --version
           )
