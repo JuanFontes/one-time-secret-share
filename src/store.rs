@@ -150,9 +150,13 @@ impl Store {
             .read_only(true)
             .connect()
             .await?;
-        sqlx::query("SELECT id, secret, expires_at, revoke_hash FROM secrets LIMIT 0")
-            .execute(&mut db)
-            .await?;
+        for statement in [
+            "SELECT id, secret, expires_at, revoke_hash FROM secrets LIMIT 0",
+            "SELECT request_hash, expires_at FROM submissions LIMIT 0",
+            "SELECT bucket, attempts, expires_at FROM rate_limits LIMIT 0",
+        ] {
+            sqlx::query(statement).execute(&mut db).await?;
+        }
         Ok(())
     }
 
@@ -411,6 +415,19 @@ mod tests {
         std::fs::rename(&path, dir.path().join("moved.db")).unwrap();
         assert!(store.check_ready().await.is_err());
         assert!(!path.exists());
+    }
+
+    #[tokio::test]
+    async fn readiness_requires_each_runtime_table() {
+        for statement in [
+            "DROP TABLE secrets",
+            "DROP TABLE submissions",
+            "DROP TABLE rate_limits",
+        ] {
+            let (_dir, store) = database().await;
+            sqlx::query(statement).execute(&store.pool).await.unwrap();
+            assert!(store.check_ready().await.is_err(), "{statement}");
+        }
     }
 
     #[tokio::test]

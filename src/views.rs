@@ -53,6 +53,10 @@ pub(crate) fn templates() -> Result<Environment<'static>, Error> {
         "revoked.html",
         include_str!("../app/templates/revoked.html"),
     )?;
+    env.add_template(
+        "revoke-retry.html",
+        include_str!("../app/templates/revoke-retry.html"),
+    )?;
     env.add_template("error.html", include_str!("../app/templates/error.html"))?;
     env.add_template("closed.html", include_str!("../app/templates/closed.html"))?;
     Ok(env)
@@ -133,6 +137,7 @@ mod tests {
         for (name, title) in [
             ("reveal.html", "One-time access"),
             ("revoked.html", "Link revoked"),
+            ("revoke-retry.html", "Revocation not confirmed"),
             ("error.html", "Link unavailable"),
             ("closed.html", "Closed"),
         ] {

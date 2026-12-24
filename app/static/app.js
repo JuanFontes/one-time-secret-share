@@ -9,12 +9,16 @@ if (closedPage) {
     history.replaceState(null, "", closedPage.dataset.closedUrl);
 }
 
-function clearPage() {
+function clearFields() {
     // Remove both the live value and the original markup used by form resets.
     for (const field of document.querySelectorAll('textarea, input[type="hidden"]')) {
         field.value = "";
         field.defaultValue = "";
     }
+}
+
+function clearPage() {
+    clearFields();
     if (closedPage) {
         document.title = "Closed · One-Time Secret Share";
         document.querySelector("h1").textContent = "Closed";
@@ -113,23 +117,49 @@ if (copyButton) {
     });
 }
 
-const deadline = document.querySelector("time");
+const deadline = document.querySelector("time[data-remaining-ms]");
 if (deadline) {
     deadline.textContent = new Date(deadline.dateTime).toLocaleString(undefined, {
         dateStyle: "medium", timeStyle: "long",
     });
-    // Use the server's remaining duration even when the device clock is off.
-    const until = Date.now() + Number(deadline.dataset.remainingMs);
+    const countdown = document.getElementById("remaining");
+    // A clock adjustment must never discard the only way to revoke a live link.
+    const until = performance.now() + Number(deadline.dataset.remainingMs);
+    let timer;
+
     function expireLink() {
-        if (!deadline.isConnected || Date.now() < until) return;
         const content = document.getElementById("content");
+        const another = content.querySelector(".action");
+        const hadFocus = content.contains(document.activeElement);
+        clearFields();
         const message = document.createElement("p");
         message.setAttribute("role", "status");
         message.textContent = "The time limit has passed. Create a new link to share again.";
         document.title = "Link expired · One-Time Secret Share";
         document.querySelector("h1").textContent = "Link expired";
-        content.replaceChildren(message, content.querySelector(".action"));
+        content.replaceChildren(message, another);
+        if (hadFocus) another.focus();
     }
-    setTimeout(expireLink, Number(deadline.dataset.remainingMs));
-    document.addEventListener("visibilitychange", expireLink);
+
+    function updateDeadline() {
+        clearTimeout(timer);
+        if (!deadline.isConnected) return;
+        const remaining = until - performance.now();
+        if (remaining <= 0) return expireLink();
+
+        const hours = remaining >= 3600000;
+        const unit = hours ? 60000 : 1000;
+        const ticks = Math.ceil(remaining / unit);
+        const major = Math.floor(ticks / 60);
+        const minor = ticks % 60;
+        countdown.textContent = hours ? `${major} hr ${minor} min left`
+            : major ? `${major} min ${minor} sec left` : `${minor} sec left`;
+
+        // Hidden tabs only need the final deadline. Refresh immediately on return.
+        const next = remaining - (ticks - 1) * unit;
+        timer = setTimeout(updateDeadline, Math.ceil(document.hidden ? remaining : next));
+    }
+    document.addEventListener("visibilitychange", updateDeadline);
+    window.addEventListener("pagehide", () => clearTimeout(timer));
+    updateDeadline();
 }

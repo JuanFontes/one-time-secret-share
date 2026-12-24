@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% set closed_message = "Revocation was not confirmed. The link may still work." %}
+{% block title %}Revocation not confirmed{% endblock %}
+{% block content %}
+<p>The service is temporarily unavailable. The link may still work.</p>
+<p>Keep this tab open. Wait a few seconds, then try again.</p>
+{{ revoke_form('Retry revocation') }}
+{% endblock %}

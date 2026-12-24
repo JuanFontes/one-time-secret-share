@@ -76,7 +76,7 @@ p:empty { margin: 0; }
 .label-row, summary { justify-content: space-between; }
 .label-row { flex-wrap: wrap; gap: .25rem; }
 label { font-weight: 600; }
-#size { font-variant-numeric: tabular-nums; }
+#size, #remaining { font-variant-numeric: tabular-nums; }
 
 textarea, select, .button {
     width: 100%;
@@ -153,6 +153,7 @@ select { cursor: pointer; appearance: none; padding-inline: 2.875rem; }
 .deadline { font-size: .9375rem; margin-top: 1rem; }
 .deadline, footer { align-items: flex-start; }
 .deadline .icon { margin-top: .1rem; }
+#remaining { display: block; color: var(--ink); font-weight: 600; }
 time { color: var(--ink); font-weight: 500; }
 
 details {

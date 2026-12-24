@@ -67,6 +67,43 @@ test('signed forms bind the browser, action and link, and block duplicate creati
     });
 });
 
+test('a busy database lets the original sender retry revocation without sharing the link', async t => {
+    const dir = await workspace(t);
+    await serve(dir, async ({ create, form, post }) => {
+        const { path, sender, html } = await create('Temporary revocation test');
+        const credentials = { cookie: sender.cookie, token: field(html, 'form_token') };
+        const fields = { revoke_token: field(html, 'revoke_token') };
+        const db = new DatabaseSync(join(dir, 'secrets.db'));
+        let busy;
+        try {
+            db.exec('BEGIN IMMEDIATE');
+            busy = await post('/revoke', credentials, fields);
+        } finally {
+            db.close();
+        }
+        assert.equal(busy.status, 503);
+        assert.equal(busy.headers['retry-after'], '5');
+        assert.ok(busy.html.includes('action="/revoke" method="post"'), 'Missing retry form');
+        assert.ok(busy.html.includes('data-closed-url="/closed"'));
+        assert.ok(!busy.html.includes(path.split('/').at(-1)));
+        assert.ok(!busy.html.includes('Temporary revocation test'));
+        const retry = { cookie: sender.cookie, token: field(busy.html, 'form_token') };
+        const retryFields = { revoke_token: field(busy.html, 'revoke_token') };
+        assert.equal(retry.token, credentials.token);
+        assert.deepEqual(retryFields, fields);
+
+        const reader = await form(path);
+        const denied = await post('/revoke', { ...retry, cookie: reader.cookie }, retryFields);
+        assert.equal(denied.status, 403);
+        assert.ok(!denied.html.includes(fields.revoke_token));
+        assert.equal((await post('/revoke', retry, retryFields)).status, 200);
+        assert.equal((await post(path, reader)).status, 404);
+        const repeat = await post('/revoke', retry, retryFields);
+        assert.equal(repeat.status, 404);
+        assert.doesNotMatch(repeat.html, /Ask the sender|revoke_token/);
+    });
+});
+
 test('validation counts UTF-8 bytes and limits creation attempts', async t => {
     await serve(await workspace(t), async ({ form, post }) => {
         for (const [fields, expected] of [

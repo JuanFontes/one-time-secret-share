@@ -70,7 +70,9 @@ To try another port, start the server on [127.0.0.1:5051](http://127.0.0.1:5051)
 ./target/release/secret-share check --port 5051
 ```
 
-The `check` command sends a local `GET /healthz` request. It checks that the server can open the database and query the secrets table. It never reads a message. Use the same port and origin as the server.
+Use the same executable, port and origin as the running server for `check`. It sends a local `GET /healthz` and verifies the response status, the `X-Secret-Share-Health` header and the body. Older servers through v2.0.2 do not send this header. Use their matching `check` command until you upgrade.
+
+The server opens the database in read-only mode and checks the columns it needs in `secrets`, `submissions` and `rate_limits` without reading any rows. A successful check does not test write access or the public proxy.
 
 ## Configuration
 
@@ -85,7 +87,13 @@ Compose accepts shell variables or an optional [`.env` file](../.env.example). F
 
 The standalone server also accepts `--bind` (default `127.0.0.1`) and `--data-dir` (environment variable `SECRET_SHARE_DATA_DIR`, default `.secret-share`). Run `./target/release/secret-share --help` to see all options.
 
-The server limits signed reveal attempts to 60 per peer IP per minute. Clients sharing an address share a limit. Creation and reveal forms expire after 30 minutes. Reopen the original page to get a new form. The sender can revoke an unused link from the **Link ready** page until it expires, at most one day after creation.
+The server limits signed reveal attempts to 60 per peer IP per minute. Clients sharing an address share a limit. Creation and reveal forms expire after 30 minutes. Reopen the original page to get a new form.
+
+### Expiration and revocation
+
+Keep the **Link ready** tab open if you might need to revoke a link. The countdown estimates the time left using the duration supplied by the server. It can lag after device sleep. The server enforces the deadline even if the tab is suspended. Without JavaScript, the page shows the original duration and the UTC deadline.
+
+Choose **Revoke link** and **Confirm revocation** to cancel an unused link. If the server shows **Revocation not confirmed**, the link may still work. Keep the tab open, wait a few seconds and choose **Retry revocation**. This reuses the original signed form in the same browser. It does not extend the deadline. Closing the tab loses the retry option.
 
 ## Optional HTTPS access
 
@@ -201,7 +209,7 @@ PORT=51986 npm --prefix tests/browser run test:app
 PORT=51986 docker compose -p secret-share-check down --volumes
 ```
 
-The [smoke test](../tests/smoke.mjs) races two readers for each of ten messages after GET and HEAD previews. Each pair must produce exactly one successful reveal. The [browser tests](../tests/browser/app.test.js) cover small screens, canceled submissions, link expiry, clipboard denial, browser history and one-time access. They include automated accessibility checks. Also review keyboard and screen reader behavior manually.
+The [smoke test](../tests/smoke.mjs) races two readers for each of ten messages after GET and HEAD previews. Each pair must produce exactly one successful reveal. The [browser tests](../tests/browser/app.test.js) cover small screens, canceled submissions, clock changes during the countdown, deadlines without JavaScript, clipboard denial, browser history and one-time access. They include automated accessibility checks. Also review keyboard and screen reader behavior manually.
 
 ## Project website
 

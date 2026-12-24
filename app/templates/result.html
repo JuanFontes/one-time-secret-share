@@ -10,16 +10,15 @@
 {{ copy_control('secret-url', 'Copy link') }}
 <p class="deadline">
     {{ icon('clock') }}
-    <span>Expires <time datetime="{{ expires_at }}" data-remaining-ms="{{ remaining_ms }}">{{ expires_at[:19] | replace('T', ' ') }} UTC</time> ({{ expire_label }})</span>
+    <span>
+        <span id="remaining" role="timer" aria-live="off">{{ expire_label }} from creation</span>
+        Expires <time datetime="{{ expires_at }}" data-remaining-ms="{{ remaining_ms }}">{{ expires_at[:19] | replace('T', ' ') }} UTC</time>
+    </span>
 </p>
 <a class="action" href="/">Create another</a>
 <details>
     <summary>Revoke link {{ icon('chevron') }}</summary>
     <p>Revoking the link stops future access. You can only do this from this page, and it can’t be undone.</p>
-    <form action="/revoke" method="post" autocomplete="off">
-        <input type="hidden" name="form_token" value="{{ form_token }}">
-        <input type="hidden" name="revoke_token" value="{{ revoke_token }}">
-        <button type="submit" class="button">Confirm revocation</button>
-    </form>
+    {{ revoke_form('Confirm revocation') }}
 </details>
 {% endblock %}

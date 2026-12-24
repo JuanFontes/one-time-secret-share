@@ -14,7 +14,7 @@ async function create(page) {
     return page.getByLabel('One-time link').inputValue();
 }
 
-test('a cancelled submit allows a retry and expired links leave the screen', async t => {
+test('a cancelled submit allows a retry and clock changes do not alter the countdown', async t => {
     const browser = await openBrowser(t);
     const page = await browser.newPage({ viewport: { width: 320, height: 680 } });
     page.setDefaultTimeout(4000);
@@ -31,10 +31,34 @@ test('a cancelled submit allows a retry and expired links leave the screen', asy
     await submit.click();
     await page.locator('#secret-url').waitFor();
     await checkPage(page);
-    await page.clock.fastForward(61000);
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 2000));
+    const timer = page.getByRole('timer');
+    const seconds = Number.parseInt(await timer.innerText(), 10);
+    assert.ok(seconds > 12 && seconds < 60);
+    assert.equal(await timer.getAttribute('aria-live'), 'off');
+    await page.clock.fastForward(10000);
+    assert.equal(await timer.innerText(), `${seconds - 10} sec left`);
+    await page.clock.setSystemTime(await page.evaluate(() => Date.now() + 3600000));
+    await page.clock.fastForward(1000);
+    assert.equal(await page.locator('form[action="/revoke"]').count(), 1,
+        'Moving the clock forward removed the only way to revoke a live link');
+    await page.clock.setSystemTime(await page.evaluate(() => Date.now() - 7200000));
+    await page.clock.fastForward((seconds - 12) * 1000);
+    assert.equal(await timer.innerText(), '1 sec left');
+    await button(page, 'Copy link').focus();
+    await page.clock.fastForward(1000);
     assert.equal(await page.locator('h1').innerText(), 'Link expired');
-    assert.equal(await page.locator('textarea, [data-copy], form').count(), 0);
-    assert.ok(await page.getByRole('link', { name: 'Create another' }).isVisible());
+    assert.equal(await page.locator('textarea, [data-copy], details, form, time').count(), 0);
+    assert.equal(await page.locator(':focus').innerText(), 'Create another');
+});
+
+test('without JavaScript the result shows the original duration and UTC deadline', async t => {
+    const browser = await openBrowser(t);
+    const page = await browser.newPage({ javaScriptEnabled: false });
+    page.setDefaultTimeout(4000);
+    await create(page);
+    assert.equal(await page.getByRole('timer').innerText(), '1 minute from creation');
+    assert.match(await page.locator('time').innerText(), /\d\d:\d\d:\d\d UTC$/);
 });
 
 test('clipboard fallback, explicit reveal and history preserve one-time delivery', async t => {
