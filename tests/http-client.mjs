@@ -47,7 +47,7 @@ export function client(port, origin = `http://127.0.0.1:${port}`) {
 
     async function create(secret) {
         const sender = await form('/');
-        const { status, html } = await post('/', sender, { secret });
+        const { status, html, headers } = await post('/', sender, { secret });
         assert.equal(status, 200);
         assert.ok(!html.includes(secret));
         // MiniJinja escapes slashes inside the link textarea.
@@ -57,7 +57,7 @@ export function client(port, origin = `http://127.0.0.1:${port}`) {
         const { pathname: path } = new URL(link);
         assert.match(path, /^\/secret\/[\w-]{43}$/);
         assert.equal(link, origin + path);
-        return { path, sender, html };
+        return { path, sender, html, headers };
     }
 
     return { origin, request, form, post, create };

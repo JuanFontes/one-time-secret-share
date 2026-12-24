@@ -1,5 +1,11 @@
 <!-- lucide-static 1.94.0 · See lucide-license.txt -->
 <svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="qr" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="6" height="6" rx="1"/>
+    <rect x="15" y="3" width="6" height="6" rx="1"/>
+    <rect x="3" y="15" width="6" height="6" rx="1"/>
+    <path d="M14 14h3v3h-3v4m7-7v3m-3 4h3"/>
+  </symbol>
   <symbol id="clock" viewBox="0 0 24 24">
   <circle cx="12" cy="12" r="10" />
   <path d="M12 6v6l4 2" />

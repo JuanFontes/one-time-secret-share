@@ -10,6 +10,7 @@ if (closedPage) {
 }
 
 function clearFields() {
+    document.querySelector("#qr-code path")?.removeAttribute("d");
     // Remove both the live value and the original markup used by form resets.
     for (const field of document.querySelectorAll('textarea, input[type="hidden"]')) {
         field.value = "";
@@ -158,6 +159,17 @@ if (copyButton) {
         field.select();
         status.classList.add("error");
         status.textContent = "Couldn’t copy. Use your device’s Copy command on the selected text.";
+    });
+}
+
+const qrToggle = document.querySelector('[aria-controls="qr-code"]');
+if (qrToggle) {
+    const qr = document.getElementById("qr-code");
+    qrToggle.hidden = false;
+    qrToggle.addEventListener("click", () => {
+        qr.hidden = !qr.hidden;
+        qrToggle.setAttribute("aria-expanded", String(!qr.hidden));
+        qrToggle.querySelector("span").textContent = qr.hidden ? "Show QR code" : "Hide QR code";
     });
 }
 

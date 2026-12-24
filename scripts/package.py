@@ -12,7 +12,11 @@ if len(sys.argv) != 3:
     sys.exit("Usage: python3 scripts/package.py BINARIES NEW_OUTPUT_DIRECTORY")
 binaries, output = map(Path, sys.argv[1:])
 version = tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
-licenses = (Path("LICENSE"), Path("app/static/lucide-license.txt"))
+licenses = (
+    Path("LICENSE"),
+    Path("app/static/lucide-license.txt"),
+    Path("app/static/qrcode-license.txt"),
+)
 targets = (
     binaries / "linux-arm64/secret-share",
     binaries / "linux-x86_64/secret-share",

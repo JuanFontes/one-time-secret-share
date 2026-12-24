@@ -3,7 +3,22 @@ use axum::{
     http::{StatusCode, header::CONTENT_TYPE},
     response::{IntoResponse, Response},
 };
-use minijinja::{AutoEscape, Environment, Error};
+use minijinja::{AutoEscape, Environment, Error, Value, context};
+use qrcode::{Color, QrCode};
+use std::fmt::Write;
+
+// Only numeric geometry enters the SVG. Keep four clear modules on every edge.
+fn link_qr(url: &str) -> Option<Value> {
+    let code = QrCode::new(url).ok()?;
+    let width = code.width();
+    let mut path = String::new();
+    for (i, color) in code.into_colors().into_iter().enumerate() {
+        if color == Color::Dark {
+            write!(path, "M{} {}h1v1h-1z", i % width, i / width).unwrap();
+        }
+    }
+    Some(context! { size => width + 8, path })
+}
 
 fn static_file(name: &str) -> Option<(&'static str, &'static str)> {
     Some(match name {
@@ -35,6 +50,7 @@ pub(crate) async fn asset(Path(name): Path<String>) -> Response {
 pub(crate) fn templates() -> Result<Environment<'static>, Error> {
     let mut env = Environment::new();
     env.set_auto_escape_callback(|_| AutoEscape::Html);
+    env.add_filter("link_qr", link_qr);
     env.add_filter("thousands", |bytes: usize| {
         let mut text = bytes.to_string();
         let mut position = text.len();
@@ -65,7 +81,6 @@ pub(crate) fn templates() -> Result<Environment<'static>, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use minijinja::context;
 
     #[test]
     fn editor_keeps_the_selected_duration_and_utf8_limit() {
