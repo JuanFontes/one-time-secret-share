@@ -70,7 +70,7 @@
             <span>01</span><div><h3>Set a timer.</h3><p>Choose a minute, ten minutes, an hour or a day. Send the link through a trusted channel.</p></div>
           </a>
           <a href="images/confirm-screen.jpg" data-alt="The One-time access confirmation shows a Reveal secret button without the message">
-            <span>02</span><div><h3>Open the link.</h3><p>A preview can load the confirmation page without using the link.</p></div>
+            <span>02</span><div><h3>Open the link.</h3><p>Open the preview without using the link. On a reachable HTTPS server, you can also scan a QR code.</p></div>
           </a>
           <a href="images/reveal-screen.jpg" data-alt="The revealed locker code with Copy secret and Hide and close controls">
             <span>03</span><div><h3>Reveal the message.</h3><p>The server deletes the stored message before responding. Copy what you need before leaving.</p></div>
@@ -90,7 +90,7 @@
     </section>
     <section id="docker" class="split section" aria-labelledby="docker-title">
       <div>
-        <p class="label">Local setup · v2.0.3</p>
+        <p class="label">Local setup · v2.1.0</p>
         <h2 id="docker-title">Your machine.<br>Your key.</h2>
         <p>Run the prebuilt server from Docker Hub or install it with Homebrew. Docker keeps your database and key in a volume. The Homebrew command stores them in your home directory.</p>
         <a class="text-link" href="https://github.com/JuanFontes/one-time-secret-share#quick-start">Read the setup guide <svg aria-hidden="true"><use href="images/icons.svg#arrow-right"/></svg></a>
@@ -109,7 +109,7 @@
   -v secret-share-data:/data \
   --read-only --cap-drop=ALL \
   --security-opt=no-new-privileges \
-  juanfontes/one-time-secret-share:2.0.3</code></pre>
+  juanfontes/one-time-secret-share:2.1.0</code></pre>
         </div>
         <p class="small">Run once in Bash, Zsh or WSL. Docker pulls the <a href="https://hub.docker.com/r/juanfontes/one-time-secret-share">AMD64 or ARM64 image</a>. Open <code>127.0.0.1:5050</code>. Stop with <code>docker stop secret-share</code> and restart with <code>docker start secret-share</code>.</p>
         <div id="homebrew">
@@ -132,7 +132,7 @@ secret-share serve --port 5050 --data-dir "$HOME/.secret-share"</code></pre>
         <p class="label">Standalone executable</p>
         <h2 id="terminal-title">Run from the terminal.</h2>
         <p>Choose the command for your executable. Keep the terminal open and visit <code>127.0.0.1:5050</code> on this computer. Press Ctrl+C to stop.</p>
-        <p class="small">Restart from the same folder to reuse the database and key in <code>.secret-share/</code>.</p>
+        <p class="small">Restart from the same folder to reuse the database and key in <code>.secret-share/</code>. In another terminal, run <code>./secret-share doctor</code> from that folder to check your setup.</p>
         <a class="text-link" href="https://github.com/JuanFontes/one-time-secret-share/releases/latest">Download a release <svg aria-hidden="true"><use href="images/icons.svg#arrow-up-right"/></svg></a>
         <a class="text-link" href="#source">Build from source <svg aria-hidden="true"><use href="images/icons.svg#arrow-right"/></svg></a>
       </div>
@@ -172,6 +172,8 @@ secret-share serve --port 5050 --data-dir "$HOME/.secret-share"</code></pre>
         <details open><summary>Who can read the message?</summary><p>Anyone with the link can reveal it first. Fernet encrypts stored messages. The server handles plaintext when you create or reveal a link.</p></details>
         <details><summary>Can I take a link back?</summary><p>Keep the sender tab open to see the countdown. Choose Revoke link and confirm before anyone reveals the message. If the service cannot confirm, wait a few seconds and choose Retry revocation.</p></details>
         <details><summary>What if I leave the editor open?</summary><p>With JavaScript, the form refreshes before sending if it is about to expire. If the refresh fails, the draft stays in that tab. Without JavaScript, submit within 30 minutes.</p></details>
+        <details><summary>Can I open the link on my phone?</summary><p>On a reachable HTTPS server with JavaScript enabled, choose Show QR code and scan it with your phone. The server draws the code locally. Anyone who scans it can reveal the secret.</p></details>
+        <details><summary>What if the preview times out?</summary><p>After 30 minutes, choose Refresh preview and then Reveal secret. Refreshing won’t consume the message or extend its deadline.</p></details>
         <details><summary>What happens after a reveal?</summary><p>Retrieval removes the database entry. A dropped connection can cost you the message. Copies in screenshots, clipboards or backups can still exist.</p></details>
         <details><summary>Can I send a localhost link to a friend?</summary><p>Loopback links work on your computer only. To share across devices, configure a reachable HTTPS address using the <a href="https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md#optional-https-access">HTTPS guide</a>.</p></details>
       </div>
