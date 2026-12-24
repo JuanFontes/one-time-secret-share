@@ -37,7 +37,7 @@ docker run -d --name secret-share \
   -v secret-share-data:/data \
   --read-only --cap-drop=ALL \
   --security-opt=no-new-privileges \
-  juanfontes/one-time-secret-share:2.3.0
+  juanfontes/one-time-secret-share:2.3.1
 ```
 
 Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `docker stop secret-share` and start again with `docker start secret-share`.
@@ -82,8 +82,8 @@ Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `do
 - **Four expiration options.** Choose 1 minute, 10 minutes, 1 hour or 1 day. Revoke a pending link at any time.
 - **Preview before revealing.** Ordinary `GET` and `HEAD` requests leave the link intact. A client that submits the reveal form can consume it.
 - **Recipient countdown.** Check the [time left](docs/guide.md#expiration-and-revocation) before revealing a message. The deadline tells anyone with the URL that the link was pending when the page loaded.
-- **Three languages.** The app follows your browser by default. Choose English, [Português (Brasil)](website/images/pt-br-dark.jpg) or [Español](website/images/es-light.jpg) next to the theme. Switching keeps your draft and countdown intact. Each recipient chooses independently.
-- **Light and dark themes.** Follow the system or choose a theme in the header. Only [language and theme preferences](docs/guide.md#language-and-theme) go into local storage.
+- **Three languages.** Choose English, [Português (Brasil)](website/images/pt-br-dark.jpg) or [Español](website/images/es-light.jpg) next to the theme. Select **Language** or **Idioma** to follow your browser again. Switching keeps your draft and countdown intact. Each recipient chooses independently.
+- **Light and dark themes.** Choose **Dark** for a black background with charcoal cards, **Light** for a bright page or **System** to follow your device. Only [language and theme preferences](docs/guide.md#language-and-theme) go into local storage.
 - **Local diagnostics.** Run [`secret-share doctor`](docs/guide.md#diagnose-an-installation) with the same settings as the server to check readiness, storage, keys and link configuration.
 - **Self-contained server.** The executable includes the web interface and SQLite. It generates a local encryption key on first start.
 
@@ -117,7 +117,7 @@ secret-share serve --port 5050 --data-dir "$HOME/.secret-share"
 
 Keep the terminal open and visit [127.0.0.1:5050](http://127.0.0.1:5050). Check readiness with `secret-share check --port 5050` in another terminal. Press **Ctrl+C** in the first terminal to stop.
 
-Use `brew upgrade secret-share` to update or `brew uninstall secret-share` to remove the executable. Both commands leave your data directory in place.
+To [upgrade with Homebrew](docs/guide.md#updating-v2), stop the server, run `brew update && brew upgrade secret-share` and repeat the startup command with the same data directory. Use `brew uninstall secret-share` to remove the executable. Your data directory stays in place.
 
 </details>
 
