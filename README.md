@@ -81,6 +81,7 @@ Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `do
 - **One successful reveal.** If two people submit the reveal form at the same time, only one gets the message.
 - **Four expiration options.** Choose 1 minute, 10 minutes, 1 hour or 1 day. Revoke a pending link at any time.
 - **Preview before revealing.** Ordinary `GET` and `HEAD` requests leave the link intact. A client that submits the reveal form can consume it.
+- **Recipient countdown (source builds after 2.1.0).** Check the [time left](docs/guide.md#expiration-and-revocation) before revealing a message. The deadline tells anyone with the URL that the link was pending when the page loaded.
 - **Local diagnostics.** Run [`secret-share doctor`](docs/guide.md#diagnose-an-installation) with the same settings as the server to check readiness, storage, keys and link configuration.
 - **Self-contained server.** The executable includes the web interface and SQLite. It generates a local encryption key on first start.
 

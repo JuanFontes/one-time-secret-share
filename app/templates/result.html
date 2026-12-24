@@ -24,13 +24,7 @@
     <p class="hint">Scan to open the preview. Anyone who scans can reveal the secret.</p>
 </div>
 {% endif %}
-<p class="deadline">
-    {{ icon('clock') }}
-    <span>
-        <span id="remaining" role="timer" aria-live="off">{{ expire_label }} from creation</span>
-        Expires <time datetime="{{ expires_at }}" data-remaining-ms="{{ remaining_ms }}">{{ expires_at[:19] | replace('T', ' ') }} UTC</time>
-    </span>
-</p>
+{{ link_deadline(expire_label ~ ' from creation') }}
 <a class="action" href="/">Create another</a>
 <details>
     <summary>Revoke link {{ icon('chevron') }}</summary>

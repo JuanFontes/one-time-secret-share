@@ -219,6 +219,16 @@ impl Store {
         Ok((key, expires_at))
     }
 
+    pub(crate) async fn pending_deadline(&self, key: &str) -> Result<Option<i64>, StoreError> {
+        let deadline = sqlx::query_scalar(
+            "SELECT expires_at FROM secrets WHERE id = ? AND expires_at > unixepoch()",
+        )
+        .bind(digest(key))
+        .fetch_optional(&self.pool)
+        .await?;
+        Ok(deadline)
+    }
+
     pub(crate) async fn consume(&self, key: &str) -> Result<Option<String>, StoreError> {
         let mut tx = self.write().await?;
         let row = sqlx::query_as::<_, (Vec<u8>, i64)>(

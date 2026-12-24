@@ -113,7 +113,7 @@ Compose accepts shell variables or an optional [`.env` file](../.env.example). F
 
 The standalone server also accepts `--bind` (default `127.0.0.1`) and `--data-dir` (environment variable `SECRET_SHARE_DATA_DIR`, default `.secret-share`). Run `./target/release/secret-share --help` to see all options.
 
-The server limits signed reveal attempts to 60 per peer IP per minute. Clients sharing an address share a limit. Creation and reveal forms expire after 30 minutes. Reopen the original link to renew an expired reveal form.
+The server limits signed reveal attempts to 60 per peer IP per minute. Clients sharing an address share a limit. Creation and reveal forms expire after 30 minutes.
 
 With JavaScript, submitting a draft after 29 minutes first requests a fresh editor from the same origin. This request contains no draft text. If the request fails, keep the tab open and try again. The text and expiration choice stay in the page. Reloading or closing the page clears the draft. Without JavaScript, start with a fresh form if you have left the tab open for 30 minutes.
 
@@ -121,9 +121,11 @@ With JavaScript, submitting a draft after 29 minutes first requests a fresh edit
 
 The preview form is valid for 30 minutes. If you leave it open longer or your browser session changes, enable cookies and choose **Refresh preview**. This reloads the confirmation screen without revealing the message or extending the deadline. Choose **Reveal secret** when ready. This also works without JavaScript.
 
-Keep the **Link ready** tab open if you might need to revoke a link. The countdown estimates the time left using the duration supplied by the server. It can lag after device sleep. The server enforces the deadline even if the tab is suspended. Without JavaScript, the page shows the original duration and the UTC deadline.
+On builds from `main` after 2.1.0, the recipient sees the same deadline as the sender before choosing **Reveal secret**. Opening a pending link reads only its expiration time. Anyone with the URL can tell that the link was pending when the preview loaded. Used, expired, revoked and unknown links show the same preview without a timer.
 
-Choose **Revoke link** and **Confirm revocation** to cancel an unused link. If the server shows **Revocation not confirmed**, the link may still work. Keep the tab open, wait a few seconds and choose **Retry revocation**. This reuses the original signed form in the same browser. It does not extend the deadline. Closing the tab loses the retry option.
+The countdown uses the time remaining on the server. It can lag after device sleep. The page does not poll for a reveal or revocation in another tab. The server decides whether the link is still available when you choose **Reveal secret**. Without JavaScript, both pages show the deadline in UTC.
+
+Keep the **Link ready** tab open if you might need to revoke a link. Choose **Revoke link** and **Confirm revocation** to cancel an unused link. If the server shows **Revocation not confirmed**, the link may still work. Keep the tab open, wait a few seconds and choose **Retry revocation**. This reuses the original signed form in the same browser. It does not extend the deadline. Closing the tab loses the retry option.
 
 ## Optional HTTPS access
 

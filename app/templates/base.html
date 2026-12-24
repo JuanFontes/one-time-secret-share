@@ -4,6 +4,16 @@
 </svg>
 {%- endmacro %}
 
+{% macro link_deadline(label='') -%}
+<p class="deadline">
+    {{ icon('clock') }}
+    <span>
+        <span id="remaining" role="timer" aria-live="off"{% if not label %} hidden{% endif %}>{{ label }}</span>
+        Expires <time datetime="{{ expires_at }}" data-remaining-ms="{{ remaining_ms }}">{{ expires_at[:19] | replace('T', ' ') }} UTC</time>
+    </span>
+</p>
+{%- endmacro %}
+
 {% macro sender_guidance(message) -%}
 {% if local_only %}
 <p class="local-notice" role="note"><strong>Local mode</strong> One-time links work only on this device.</p>
