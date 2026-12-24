@@ -186,6 +186,7 @@ impl App {
             "index.html",
             context! {
                 form_token => self.signer.issue(&browser.0, "create", now()),
+                local_only => self.origin.local_only,
                 max_bytes => MAX_BYTES, expire, error, error_field => field
             },
         )?;
@@ -278,6 +279,7 @@ async fn create(
         "result.html",
         context! {
             secret_url => format!("{}/secret/{key}", app.origin.base), expires_at, remaining_ms,
+            local_only => app.origin.local_only,
             expire_label => label,
             form_token => app.signer.issue(&browser.0, &format!("revoke:{revoke_token}"), now()),
             revoke_token,

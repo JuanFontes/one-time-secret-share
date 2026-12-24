@@ -4,6 +4,14 @@
 </svg>
 {%- endmacro %}
 
+{% macro sender_guidance(message) -%}
+{% if local_only %}
+<p class="local-notice" role="note"><strong>Local mode</strong> One-time links work only on this device.</p>
+{% else %}
+<p>{{ message }}</p>
+{% endif %}
+{%- endmacro %}
+
 {% macro copy_control(target, label) -%}
 <button type="button" class="button primary" data-copy="{{ target }}" hidden>
     {{ icon('copy') }} {{ label }}

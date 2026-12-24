@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Share a secret{% endblock %}
 {% block content %}
-<p>Anyone with the link can reveal your secret once.</p>
+{{ sender_guidance('Anyone with the link can reveal your secret once.') }}
 <form action="/" method="post" autocomplete="off">
     <input type="hidden" name="form_token" value="{{ form_token }}">
     <div class="field">
