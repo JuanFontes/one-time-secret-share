@@ -1,41 +1,35 @@
 <div align="center">
 
-<h1><img src="app/static/mark.svg" width="30" height="30" alt=""> One-Time Secret Share</h1>
+<h1><a href="https://juanfontes.github.io/one-time-secret-share/"><img src="docs/images/one-reveal.svg" width="100%" alt="One-Time Secret Share — One link. One reveal."></a></h1>
 
-<p><strong>One link. One reveal.</strong></p>
-
-<p>Share a short message through a link that expires after the first reveal or when its timer runs out.<br>
-Opening the link shows a confirmation screen. The message stays hidden until you choose <strong>Reveal secret</strong>.</p>
+<p><strong>Keep the secret out of chat.</strong><br>
+Send a link that expires after one reveal or when its timer runs out.<br>
+Self-host the web app in one container or run a single executable.</p>
 
 <p>
-  <a href="https://github.com/JuanFontes/one-time-secret-share/releases"><img src="https://img.shields.io/badge/Version-2.0.2-006657?style=for-the-badge" alt="Version 2.0.2"></a>
-  <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-Axum-B74928?style=for-the-badge&amp;logo=rust&amp;logoColor=white" alt="Rust and Axum"></a>
-  <a href="src/store.rs"><img src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&amp;logo=sqlite&amp;logoColor=white" alt="SQLite"></a>
-  <a href="https://hub.docker.com/r/juanfontes/one-time-secret-share"><img src="https://img.shields.io/badge/Docker-Hub-1769C2?style=for-the-badge&amp;logo=docker&amp;logoColor=white" alt="Docker Hub"></a>
+  <a href="https://hub.docker.com/r/juanfontes/one-time-secret-share"><img src="https://img.shields.io/badge/Docker_Hub-1769C2?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Docker Hub image"></a>
+  <a href="#homebrew"><img src="https://img.shields.io/badge/Homebrew-FBB040?style=flat-square&amp;logo=homebrew&amp;logoColor=black" alt="Install with Homebrew"></a>
+  <a href="#tech-stack"><img src="https://img.shields.io/badge/Rust-Axum-B74928?style=flat-square&amp;logo=rust&amp;logoColor=white" alt="Rust and Axum"></a>
+  <a href="https://github.com/JuanFontes/one-time-secret-share/releases/latest"><img src="https://img.shields.io/github/v/release/JuanFontes/one-time-secret-share?style=flat-square&amp;label=&amp;color=16735B&amp;logo=github&amp;logoColor=white" alt="Latest release"></a>
+  <a href="https://github.com/JuanFontes/one-time-secret-share/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/JuanFontes/one-time-secret-share/ci.yml?branch=main&amp;style=flat-square&amp;label=CI" alt="CI on main"></a>
+  <a href="https://hub.docker.com/r/juanfontes/one-time-secret-share/tags"><img src="https://img.shields.io/docker/image-size/juanfontes/one-time-secret-share/latest?style=flat-square&amp;label=Size&amp;color=1769C2" alt="Compressed Docker image size"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-16735B?style=flat-square" alt="MIT license"></a>
 </p>
 
 <p>
-  <a href="https://github.com/JuanFontes/one-time-secret-share/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/JuanFontes/one-time-secret-share/ci.yml?branch=main&amp;style=flat-square&amp;label=CI&amp;logo=githubactions&amp;logoColor=white" alt="CI on main"></a>
-  <a href="#privacy-and-limits"><img src="https://img.shields.io/badge/Encryption_at_rest-Fernet-006657?style=flat-square" alt="Fernet encryption at rest"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-006657?style=flat-square" alt="MIT license"></a>
-</p>
-
-<p>
-  <a href="#quick-start">🚀 Run with Docker</a> ·
-  <a href="#homebrew">🍺 Homebrew</a> ·
-  <a href="#run-from-the-terminal">💻 Terminal</a> ·
-  <a href="https://juanfontes.github.io/one-time-secret-share/">🌐 Website</a> ·
-  <a href="#try-it-in-two-tabs">🔗 Try it</a> ·
-  <a href="#tech-stack">🧰 Tech stack</a> ·
-  <a href="#privacy-and-limits">🔒 Privacy</a> ·
-  <a href="docs/guide.md">📖 Developer guide</a>
+  <a href="https://juanfontes.github.io/one-time-secret-share/"><strong>Try the interactive demo</strong></a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#installation">Install</a> ·
+  <a href="https://github.com/JuanFontes/one-time-secret-share/releases/latest">Downloads</a> ·
+  <a href="#privacy-and-limits">Privacy</a> ·
+  <a href="docs/guide.md">Guide</a>
 </p>
 
 </div>
 
 ## Quick start
 
-**Run the [Docker Hub image](https://hub.docker.com/r/juanfontes/one-time-secret-share) in one command.** Start Docker Desktop or Docker Engine. In Bash, Zsh or WSL, run the following command once. Docker downloads the Linux image for AMD64 or ARM64 and starts the server in the background.
+With Docker running, paste this command into Bash, Zsh or WSL. It starts the [prebuilt image](https://hub.docker.com/r/juanfontes/one-time-secret-share) in the background.
 
 ```sh
 docker run -d --name secret-share \
@@ -46,24 +40,129 @@ docker run -d --name secret-share \
   juanfontes/one-time-secret-share:2.0.2
 ```
 
-Open **[http://127.0.0.1:5050](http://127.0.0.1:5050)** on this computer and [try a link in two tabs](#try-it-in-two-tabs). To share across devices, [set up HTTPS](docs/guide.md#optional-https-access).
+Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `docker stop secret-share` and start again with `docker start secret-share`.
 
-| I want to… | Command |
+> [!NOTE]
+> Local links work only on this computer. To send a link to someone on another device, [set up HTTPS](docs/guide.md#optional-https-access) **before** creating the link.
+
+<details>
+<summary><strong>Docker health, logs, ports and upgrades</strong></summary>
+
+| Task | Command |
 | --- | --- |
-| Check the server | `docker exec secret-share secret-share check` |
-| Stop it | `docker stop secret-share` |
-| Start it again | `docker start secret-share` |
-| Read recent logs | `docker logs --tail 50 secret-share` |
+| Check readiness | `docker exec secret-share secret-share check` |
+| View logs | `docker logs --tail 50 secret-share` |
+| Stop | `docker stop secret-share` |
+| Start again | `docker start secret-share` |
 
-The `secret-share-data` volume keeps your database and encryption key. Reuse it when [upgrading or changing ports](docs/guide.md#docker-hub). The example pins version `2.0.2`. The `latest` tag follows the newest release.
+- **Port 5050 busy?** Replace `-p 127.0.0.1:5050:5050` with `-e PORT=5051 -p 127.0.0.1:5051:5051` and open [127.0.0.1:5051](http://127.0.0.1:5051).
+- **Upgrading?** Reuse the `secret-share-data` volume. It holds your database and encryption key. The example pins the image version. The `latest` tag follows the newest release. [See the upgrade steps](docs/guide.md#docker-hub).
+- **Already using Compose?** Keep your existing project and volume. The quick start creates a separate volume.
 
-**Already using Compose?** Keep using [your existing volume](#build-with-docker-compose). The command above starts with a separate volume.
+</details>
 
-**Prefer a single executable?** [Install with Homebrew](#homebrew) or [run a downloaded or locally built executable](#run-from-the-terminal). The web interface is included. Choose one method per port.
+## Try it in two tabs
 
-## Build with Docker Compose
+| 1. Create a link | 2. Reveal the message |
+| --- | --- |
+| [![Create a link for a fictional locker code with a ten-minute timer](website/images/create-screen.jpg)](website/images/create-screen.jpg) | [![The recipient can copy the locker code after the reveal](website/images/reveal-screen.jpg)](website/images/reveal-screen.jpg) |
 
-To build from source, install Git and the Docker Compose plugin. Run these commands in Bash, Zsh or WSL.
+1. **Create.** Type `Meet at gate 4` in the first tab. Keep the default **10 minutes** and select **Create link**.
+2. **Preview.** Choose **Copy link** and open it in a second tab. Refresh the confirmation screen. The message stays hidden.
+3. **Reveal.** Select **Reveal secret** and copy the text before leaving. Reopen the link and try to reveal it again. You’ll see **Link unavailable**.
+
+**Changed your mind?** Keep the sender’s **Link ready** tab open. Choose **Revoke link** and then **Confirm revocation** to cancel an unused link. Closing the tab leaves the link active.
+
+## Features
+
+- **One successful reveal.** If two people submit the reveal form at the same time, only one gets the message.
+- **Four expiration options.** Choose 1 minute, 10 minutes, 1 hour or 1 day. Revoke a pending link at any time.
+- **Preview before revealing.** Ordinary `GET` and `HEAD` requests leave the link intact. A client that submits the reveal form can consume it.
+- **Self-contained server.** The executable includes the web interface and SQLite. It generates a local encryption key on first start.
+
+## Installation
+
+| Method | Best for | Platforms and requirements |
+| --- | --- | --- |
+| [Docker Hub](#quick-start) | Run the prebuilt image | Linux AMD64 or ARM64, including Docker Desktop |
+| [Homebrew](#homebrew) | Install and upgrade from the terminal | Apple silicon Macs, Linux ARM64 or x86_64 |
+| [Standalone download](#run-from-the-terminal) | Run a single file without Docker | Apple silicon Macs, Windows x64, Linux ARM64 or x86_64 |
+| [Cargo](#build-from-source) | Develop and test local changes | A stable Rust toolchain and a C compiler |
+| [Docker Compose](#build-with-docker-compose) | Manage the service with a YAML file | Docker with the Compose plugin |
+
+Choose one method per port. Expand a section for the commands.
+
+<a name="homebrew"></a>
+<details>
+<summary><strong>Homebrew</strong> · Install once, start from any directory</summary>
+
+[Homebrew](https://brew.sh/) adds [JuanFontes/tap](https://github.com/JuanFontes/homebrew-tap#one-time-secret-share) automatically.
+
+```sh
+brew install juanfontes/tap/secret-share
+```
+
+Run this command each time to reuse your database and key.
+
+```sh
+secret-share serve --port 5050 --data-dir "$HOME/.secret-share"
+```
+
+Keep the terminal open and visit [127.0.0.1:5050](http://127.0.0.1:5050). Check readiness with `secret-share check --port 5050` in another terminal. Press **Ctrl+C** in the first terminal to stop.
+
+Use `brew upgrade secret-share` to update or `brew uninstall secret-share` to remove the executable. Both commands leave your data directory in place.
+
+</details>
+
+<a name="run-from-the-terminal"></a>
+<details>
+<summary><strong>Standalone download</strong> · macOS, Linux and Windows</summary>
+
+[Download the archive for your platform](https://github.com/JuanFontes/one-time-secret-share/releases/latest), [verify its checksum](docs/guide.md#download-a-release) and extract it. Open a terminal in the extracted folder.
+
+**macOS and Linux**
+
+```sh
+./secret-share serve --port 5050
+```
+
+**Windows PowerShell**
+
+```powershell
+.\secret-share.exe serve --port 5050
+```
+
+Open [127.0.0.1:5050](http://127.0.0.1:5050). To check readiness, replace `serve` with `check` in a second terminal. Stop with **Ctrl+C**. Restart from the same folder to reuse `.secret-share/`, or [set a fixed data directory](docs/guide.md#check-and-restart-the-server) before moving the executable.
+
+</details>
+
+<a name="build-from-source"></a>
+<details>
+<summary><strong>Cargo</strong> · Build and run from a local clone</summary>
+
+Install [stable Rust and a C compiler](docs/guide.md#build-from-source). Build from the repository root.
+
+```sh
+cargo build --release --locked
+```
+
+Start the server and open [127.0.0.1:5050](http://127.0.0.1:5050).
+
+```sh
+./target/release/secret-share serve --port 5050
+```
+
+In a second terminal, run `./target/release/secret-share check --port 5050`. A successful check exits silently. Stop the server with **Ctrl+C**. Restart from the repository root to reuse the database and key in `.secret-share/`.
+
+</details>
+
+<a name="build-with-docker-compose"></a>
+<details>
+<summary><strong>Docker Compose</strong> · Use the published image or build from source</summary>
+
+To run the published image, copy the [Compose example](docs/docker-hub.md#docker-compose) into `compose.yaml` in an empty folder, then run `docker compose up -d --wait`.
+
+To build the repository version, use Git and the Docker Compose plugin.
 
 ```sh
 git clone https://github.com/JuanFontes/one-time-secret-share.git
@@ -71,94 +170,42 @@ cd one-time-secret-share
 ./start.sh
 ```
 
-The [startup script](start.sh) builds the Rust server and waits for [127.0.0.1:5050](http://127.0.0.1:5050) to be ready. On first start, the server generates an encryption key in the same Docker volume as the database. No `.env` file is required.
+The [startup script](start.sh) builds the server and waits for [127.0.0.1:5050](http://127.0.0.1:5050) to be ready. The first start creates the database and key in the Compose volume. No `.env` file is required.
 
-**Coming from v1?** The Python version lives on [`legacy/v1`](https://github.com/JuanFontes/one-time-secret-share/tree/legacy/v1) and at [`v1.0.0`](https://github.com/JuanFontes/one-time-secret-share/tree/v1.0.0). Version 2.0 starts with a separate volume. [Plan the switch](docs/guide.md#upgrading-an-existing-installation) if you have pending links.
-
-| I want to… | Command |
+| Task | Command |
 | --- | --- |
-| Start or rebuild the app | `./start.sh` |
-| Start directly with Compose | `docker compose up --build --detach --wait` |
-| Check the web service | `docker compose ps` |
-| Read recent logs | `docker compose logs --tail 50 web` |
-| Stop and keep my messages | `docker compose down` |
+| Start or rebuild from the repository | `./start.sh` |
+| Build directly with Compose | `docker compose up --build --detach --wait` |
+| Check the service | `docker compose ps` |
+| View logs | `docker compose logs --tail 50 web` |
+| Stop and keep the volume | `docker compose down` |
 
-> [!TIP]
-> **Port 5050 busy?** Run `PORT=5051 ./start.sh` and open [127.0.0.1:5051](http://127.0.0.1:5051).
+If port 5050 is busy, use `PORT=5051 ./start.sh` in the repository and open [127.0.0.1:5051](http://127.0.0.1:5051).
 
-## Homebrew
+</details>
 
-On **macOS with Apple silicon** or **Linux ARM64 and x86_64**, install once with [Homebrew](https://brew.sh/). It adds [JuanFontes/tap](https://github.com/JuanFontes/homebrew-tap#one-time-secret-share) automatically.
-
-```sh
-brew install juanfontes/tap/secret-share
-```
-
-**Start the server** from any directory. Use the same command each time to reuse your database and key.
-
-```sh
-secret-share serve --port 5050 --data-dir "$HOME/.secret-share"
-```
-
-Keep the terminal open and visit **[127.0.0.1:5050](http://127.0.0.1:5050)**. Check the service from a second terminal with `secret-share check --port 5050`. Press **Ctrl+C** in the first terminal to stop.
-
-Use `brew upgrade secret-share` to update or `brew uninstall secret-share` to remove the executable. Both commands leave your data directory in place. See [configuration and HTTPS](docs/guide.md#configuration) to change the port or share across devices.
-
-## Run from the terminal
-
-**From a release.** [Download and verify the archive](docs/guide.md#download-a-release), extract it and open a terminal in the extracted folder. Use this command on macOS or Linux.
-
-```sh
-./secret-share serve --port 5050
-```
-
-On Windows, use PowerShell.
-
-```powershell
-.\secret-share.exe serve --port 5050
-```
-
-**From source.** With [Rust and a C compiler](docs/guide.md#build-from-source) installed, run `cargo build --release --locked` once from the repository root. Start the server from the same folder.
-
-```sh
-./target/release/secret-share serve --port 5050
-```
-
-1. **Open** [http://127.0.0.1:5050](http://127.0.0.1:5050) on this computer. Keep the terminal open.
-2. **Check** from a second terminal in the same folder. Replace `serve` with `check`, for example `./target/release/secret-share check --port 5050`. A successful check exits silently.
-3. **Stop** with **Ctrl+C**. Restart from the same folder to reuse the database and key in `.secret-share/`. This folder is separate from the Docker volume. To start from different folders, [set a fixed data directory](docs/guide.md#check-and-restart-the-server).
-
-## Try it in two tabs
-
-<p align="center"><img src="docs/images/share-a-secret.jpg" width="680" alt="Share a secret form with a message field, a 10-minute expiration and the Create link button"></p>
-
-1. **Create.** In the first tab, type `Meet at gate 4`. Keep the default **10 minutes** or choose **1 minute**, **1 hour** or **1 day**. Select **Create link**.
-2. **Preview.** Select **Copy link** and paste it into a second tab. Refresh the confirmation page. The message is still available.
-3. **Reveal.** Select **Reveal secret**. Copy the text before leaving the page. The server has already deleted its copy from the database.
-4. **Check.** Open the original link again and select **Reveal secret**. This time you’ll see **Link unavailable**.
-
-**Changed your mind?** While a link is unused, choose **Revoke link** → **Confirm revocation** on the sender’s **Link ready** page. Keep that tab open if you might need it. Closing it leaves the link active.
+**Coming from v1?** The Python version lives on [`legacy/v1`](https://github.com/JuanFontes/one-time-secret-share/tree/legacy/v1) and at [`v1.0.0`](https://github.com/JuanFontes/one-time-secret-share/tree/v1.0.0). Version 2 uses a separate volume. [Plan the switch](docs/guide.md#upgrading-an-existing-installation) if you have pending links.
 
 ## Tech stack
 
-| Technology | What it does here |
+| Technology | Responsibility |
 | --- | --- |
 | [Rust, Axum and Tokio](src/main.rs) | Serve [HTTP requests](src/web.rs) and clean up expired records in one process. |
-| [MiniJinja](src/views.rs) | Renders [HTML templates](app/templates/) on the server. The executable embeds the templates and [static assets](app/static/). |
-| [SQLite and SQLx](src/store.rs) | Store encrypted messages and token hashes. If two readers try at once, a write transaction lets only one retrieve the message. |
-| [Fernet](src/config.rs) | Encrypts messages before storage and supports [key rotation](docs/guide.md#key-rotation). |
+| [MiniJinja](src/views.rs) | Renders [HTML templates](app/templates/) with [static assets](app/static/) embedded in the executable. |
+| [SQLite and SQLx](src/store.rs) | Store encrypted messages and token hashes. A write transaction allows only one successful reveal. |
+| [Fernet](src/config.rs) | Encrypts messages at rest and supports [key rotation](docs/guide.md#key-rotation). |
 | [HMAC-SHA256](src/auth.rs) | Signs time-limited forms tied to the browser session and the requested action. |
-| [Docker Compose](docker-compose.yml) | Builds the [image](Dockerfile) and runs one service with persistent storage. |
+| [Docker Compose](docker-compose.yml) | Builds the [image](Dockerfile) and runs the service with persistent storage. |
 
 ## Privacy and limits
 
 > [!IMPORTANT]
-> **Anyone with the link can reveal the message.** Share it through a trusted channel.
-> The server sees the plaintext during creation and retrieval. Anyone with the default data volume has both the database and the key needed to decrypt stored messages.
+> **Anyone with the link can reveal the message first.** Share it through a trusted channel. The server handles plaintext during creation and retrieval.
+>
+> **Protect the data volume and its backups.** By default, the database and the key that decrypts pending messages live together.
 
 | Question | What to expect |
 | --- | --- |
-| Can a chat preview use my link? | Ordinary `GET` and `HEAD` requests leave it intact. A client that submits the reveal form can consume it. |
 | How much text fits? | Up to **16,384 UTF-8 bytes**. The app normalizes line endings to LF, preserves surrounding whitespace and rejects blank messages and null characters. |
 | What if the connection drops? | A decryption or commit failure rolls back deletion. If the connection drops after the commit, you may need a new link even if you never saw the text. |
 | When does expired data disappear? | Expiration blocks retrieval immediately. The server checks once a minute and deletes expired rows in batches. Downtime, database contention and backups can extend retention. |
@@ -169,7 +216,14 @@ Used, revoked, expired and unknown links all show the same message on a reveal a
 
 ## Documentation
 
-[Environment variables and limits](docs/guide.md#configuration) · [Key rotation](docs/guide.md#key-rotation) · [Upgrades](docs/guide.md#upgrading-an-existing-installation) · [Development](docs/guide.md#development-and-verification) · [Tests](docs/guide.md#verification)
+- **Run the service** with the [Docker guide](docs/guide.md#run-with-docker), [configuration reference](docs/guide.md#configuration) and [HTTPS setup](docs/guide.md#optional-https-access).
+- **Maintain an installation** with the [upgrade guide](docs/guide.md#upgrading-an-existing-installation), [release notes](https://github.com/JuanFontes/one-time-secret-share/releases) and [key rotation instructions](docs/guide.md#key-rotation).
+
+## Contributing
+
+[Open an issue](https://github.com/JuanFontes/one-time-secret-share/issues) with steps to reproduce the problem, your platform and the version you ran. Use fictional messages. Leave real secrets, active links, keys and database files out of reports and screenshots.
+
+For a pull request, follow the [development guide](docs/guide.md#development-and-verification), run the [checks](docs/guide.md#verification) for the behavior you changed and describe how you tested it.
 
 ## License
 
