@@ -74,6 +74,32 @@ Use the same executable, port and origin as the running server for `check`. It s
 
 The server opens the database in read-only mode and checks the columns it needs in `secrets`, `submissions` and `rate_limits` without reading any rows. A successful check does not test write access or the public proxy.
 
+### Diagnose an installation
+
+Run `doctor` from a second terminal with the same port, data directory, origin and key settings as the server. Use the example that matches your installation.
+
+```sh
+# Docker quick start
+docker exec secret-share secret-share doctor
+
+# Compose
+docker compose exec web secret-share doctor
+
+# Homebrew with a fixed data directory
+secret-share doctor --port 5050 --data-dir "$HOME/.secret-share"
+
+# Standalone executable started from this folder
+./secret-share doctor
+```
+
+The command checks readiness at 127.0.0.1 and separately inspects the selected directory, SQLite schema and key configuration. It does not create storage, read messages or print keys and URLs. The checks cannot confirm which directory the running process uses. If the server is down, the other checks still run.
+
+- **OK** means the check passed. The command does not test writes, decryption, the external proxy or TLS.
+- **WARN** flags a limitation. Local mode is expected for the quick start. A pending SQLite journal can prevent schema verification. On Windows, check directory permissions manually.
+- **FAIL** identifies a problem to fix. The command exits with `1` on failure, `2` for invalid command arguments and `0` when there are only successes or warnings.
+
+Keep using `check` for silent readiness probes.
+
 ## Configuration
 
 Compose accepts shell variables or an optional [`.env` file](../.env.example). For example, `PORT=5051 ./start.sh` runs on [127.0.0.1:5051](http://127.0.0.1:5051). The standalone executable reads environment variables and command-line options directly. It does not load `.env`.
