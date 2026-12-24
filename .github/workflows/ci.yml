@@ -78,6 +78,9 @@ jobs:
           docker compose cp web:/usr/local/bin/secret-share ./secret-share
           ./secret-share --version
           SECRET_SHARE_BINARY=./secret-share node --test tests/http.test.mjs
+          if [ "$RUNNER_ARCH" = X64 ]; then
+            SECRET_SHARE_BINARY=./secret-share node --test --test-timeout=30000 tests/browser/revoke.test.js
+          fi
       - name: Check one-time delivery when upgrading from v2.0.2
         if: matrix.name == 'linux-x86_64'
         env:

@@ -20,6 +20,7 @@ use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 
 const MAX_BYTES: usize = 16 * 1024;
 const FORM_LIFETIME: i64 = 1800;
+const CSP: &str = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 type Shared = Arc<App>;
 type Reply = Result<Response, Status>;
 
@@ -98,16 +99,15 @@ async fn protect(State(app): State<Shared>, mut request: Request, next: Next) ->
     for (key, value) in [
         ("cache-control", "no-store"),
         ("referrer-policy", "no-referrer"),
-        (
-            "content-security-policy",
-            "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
-        ),
         ("x-frame-options", "DENY"),
         ("x-content-type-options", "nosniff"),
         ("x-robots-tag", "noindex, nofollow, noarchive"),
     ] {
         headers.insert(key, HeaderValue::from_static(value));
     }
+    headers
+        .entry(header::CONTENT_SECURITY_POLICY)
+        .or_insert(HeaderValue::from_static(CSP));
     if secure {
         headers.insert(
             header::STRICT_TRANSPORT_SECURITY,
@@ -190,10 +190,18 @@ impl App {
             "index.html",
             context! {
                 form_token => self.signer.issue(&browser.0, "create", now()),
+                refresh_after => FORM_LIFETIME - 60,
                 local_only => self.origin.local_only,
                 max_bytes => MAX_BYTES, expire, error, error_field => field
             },
         )?;
+        // Only the editor needs to request a fresh form before submitting.
+        page.headers_mut().insert(
+            header::CONTENT_SECURITY_POLICY,
+            format!("{CSP}; connect-src 'self'")
+                .parse()
+                .expect("static policy"),
+        );
         if !error.is_empty() {
             *page.status_mut() = Status::BAD_REQUEST;
         }

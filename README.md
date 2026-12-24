@@ -37,7 +37,7 @@ docker run -d --name secret-share \
   -v secret-share-data:/data \
   --read-only --cap-drop=ALL \
   --security-opt=no-new-privileges \
-  juanfontes/one-time-secret-share:2.0.2
+  juanfontes/one-time-secret-share:2.0.3
 ```
 
 Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `docker stop secret-share` and start again with `docker start secret-share`.
@@ -71,7 +71,7 @@ Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `do
 2. **Preview.** Choose **Copy link** and open it in a second tab. Refresh the confirmation screen. The message stays hidden.
 3. **Reveal.** Select **Reveal secret** and copy the text before leaving. Reopen the link and try to reveal it again. You’ll see **Link unavailable**.
 
-**Changed your mind?** Keep the sender’s **Link ready** tab open. Choose **Revoke link** and then **Confirm revocation** to cancel an unused link. Closing the tab leaves the link active.
+**Changed your mind?** Keep the **Link ready** tab open and watch the countdown. Choose **Revoke link** and then **Confirm revocation**. If the server cannot confirm, wait a few seconds and choose **Retry revocation**. Closing the tab leaves an unused link active until it expires.
 
 ## Features
 
@@ -207,6 +207,7 @@ If port 5050 is busy, use `PORT=5051 ./start.sh` in the repository and open [127
 | Question | What to expect |
 | --- | --- |
 | How much text fits? | Up to **16,384 UTF-8 bytes**. The app normalizes line endings to LF, preserves surrounding whitespace and rejects blank messages and null characters. |
+| What if I leave the editor open? | With JavaScript, the editor refreshes an aging form before sending. If the refresh fails, your draft stays in the tab for another attempt. Without JavaScript, submit within 30 minutes of opening the form. |
 | What if the connection drops? | A decryption or commit failure rolls back deletion. If the connection drops after the commit, you may need a new link even if you never saw the text. |
 | When does expired data disappear? | Expiration blocks retrieval immediately. The server checks once a minute and deletes expired rows in batches. Downtime, database contention and backups can extend retention. |
 | What stays on my device? | Responses use `no-store`. The script clears sensitive fields on exit and replaces result and reveal history entries. Copies can remain in clipboards, screenshots, extensions and backups. |

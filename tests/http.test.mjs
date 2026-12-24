@@ -20,6 +20,11 @@ test('the server checks the Host header and serves only public assets', async t 
 test('local senders see the device limit before creating and copying a link', async t => {
     await serve(await workspace(t), async ({ create, form, post }) => {
         const { sender, html } = await create('Disposable test message');
+        assert.match(sender.headers['content-security-policy'], /connect-src 'self'/);
+        assert.doesNotMatch((await form('/secret/preview')).headers['content-security-policy'], /connect-src/);
+        assert.match(sender.cookie, /^ots2=/);
+        assert.doesNotMatch(sender.headers['set-cookie'][0], /; Secure/);
+        assert.equal(sender.headers['strict-transport-security'], undefined);
         const invalid = await post('/', await form('/'), { secret: ' ' });
         assert.equal(invalid.status, 400);
         for (const page of [sender.html, invalid.html, html]) {
@@ -29,6 +34,41 @@ test('local senders see the device limit before creating and copying a link', as
             assert.ok(!page.includes('trusted channel'));
         }
     });
+});
+
+test('a TLS-terminating proxy preserves the public origin and one-time delivery', async t => {
+    const origin = 'https://share.example.org:8443';
+    await serve(await workspace(t), async ({ request, create, form, post }) => {
+        const accepted = await request('/healthz', { headers: { host: 'SHARE.EXAMPLE.ORG:8443' } });
+        assert.equal(accepted.status, 200);
+        for (const host of ['share.example.org', 'share.example.org:443', 'other.example.org:8443', '127.0.0.1:8443']) {
+            const headers = { host, 'x-forwarded-host': 'share.example.org:8443' };
+            const rejected = await request('/', { headers });
+            assert.equal(rejected.status, 400, host);
+            assert.equal(rejected.headers['set-cookie'], undefined);
+        }
+        const { sender, path, html } = await create('Disposable proxy message');
+        assert.ok(!sender.html.includes('only on this device'));
+        assert.ok(!html.includes('only on this device'));
+        assert.ok(html.includes('trusted channel'));
+
+        const reader = await form(path);
+        assert.doesNotMatch(reader.html, /Disposable proxy message/);
+        for (const { cookie, headers } of [sender, reader]) {
+            assert.match(cookie, /^__Host-ots2=/);
+            const [session] = headers['set-cookie'];
+            assert.match(session, /; Path=\/(?:;|$)/);
+            assert.match(session, /; Secure(?:;|$)/);
+            assert.doesNotMatch(session, /; Domain=/i);
+            assert.equal(headers['strict-transport-security'], 'max-age=31536000');
+        }
+        const reveal = await post(path, reader);
+        assert.equal(reveal.status, 200);
+        assert.match(reveal.html, /Disposable proxy message/);
+        const repeat = await post(path, await form(path));
+        assert.equal(repeat.status, 404);
+        assert.doesNotMatch(repeat.html, /Disposable proxy message/);
+    }, { env: { PUBLIC_ORIGIN: origin } });
 });
 
 test('a private key and a one-time link survive restart', async t => {

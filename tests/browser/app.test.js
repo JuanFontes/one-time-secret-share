@@ -14,6 +14,76 @@ async function create(page) {
     return page.getByLabel('One-time link').inputValue();
 }
 
+test('a stale editor keeps the draft on refresh failure and submits only once on retry', async t => {
+    const browser = await openBrowser(t);
+    const page = await browser.newPage();
+    page.setDefaultTimeout(4000);
+    await page.clock.install();
+    await page.goto(home);
+    const draft = page.getByLabel('Secret', { exact: true });
+    const expiry = page.getByLabel('Expiration');
+    const submit = button(page, 'Create link');
+    await draft.fill(sample);
+    await expiry.selectOption('60');
+    await page.clock.fastForward(31 * 60 * 1000);
+    // The browser clock does not age server signatures. Invalidate the old session as well.
+    await page.context().clearCookies();
+    let posts = 0;
+    let refreshes = 0;
+    await page.route(home, async route => {
+        const request = route.request();
+        if (request.method() === 'POST') posts++;
+        if (request.method() === 'GET') {
+            if (++refreshes === 1) return route.abort();
+            if (refreshes === 2) return route.fulfill({
+                contentType: 'text/html', body: '<input name="form_token" value="unrelated">',
+            });
+        }
+        await route.continue();
+    });
+    for (let attempt = 0; attempt < 2; attempt++) {
+        await submit.click();
+        await page.getByRole('alert').filter({ hasText: /try again/i }).waitFor();
+        assert.equal(posts, 0);
+        assert.equal(await draft.inputValue(), sample);
+        assert.equal(await expiry.inputValue(), '60');
+        assert.ok(await submit.isEnabled());
+    }
+    await submit.click();
+    const link = await page.getByLabel('One-time link').inputValue();
+    assert.equal(posts, 1);
+    assert.equal(refreshes, 3);
+    const duration = Number(await page.locator('time').getAttribute('data-remaining-ms'));
+    assert.ok(duration > 3500000 && duration <= 3600000);
+    await page.goto(link);
+    await button(page, 'Reveal secret').click();
+    assert.equal(await page.getByLabel('Your secret').inputValue(), sample);
+});
+
+test('an acknowledged submission cannot create a second link after the refresh threshold', async t => {
+    const browser = await openBrowser(t);
+    const page = await browser.newPage();
+    page.setDefaultTimeout(4000);
+    await page.clock.install();
+    await page.goto(home);
+    await page.locator('#secret').fill(sample);
+    const statuses = [];
+    await page.route(home, async route => {
+        if (route.request().method() !== 'POST') return route.continue();
+        const response = await route.fetch();
+        statuses.push(response.status());
+        // The server processed the POST, but the sender stayed on the editor.
+        await route.fulfill({ status: 204 });
+    });
+    for (let attempt = 0; attempt < 2; attempt++) {
+        const done = page.waitForResponse(r => r.request().method() === 'POST');
+        await button(page, 'Create link').click();
+        await done;
+        await page.clock.fastForward(29 * 60 * 1000);
+    }
+    assert.deepEqual(statuses, [200, 409]);
+});
+
 test('a cancelled submit allows a retry and clock changes do not alter the countdown', async t => {
     const browser = await openBrowser(t);
     const page = await browser.newPage({ viewport: { width: 320, height: 680 } });

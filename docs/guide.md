@@ -11,7 +11,7 @@ Use the [quick start](../README.md#quick-start) to run the [prebuilt image](http
 - **Check readiness.** Run `docker exec secret-share secret-share check`. Success is silent. If it fails, inspect `docker logs --tail 50 secret-share`.
 - **Restart.** Run `docker stop secret-share` and then `docker start secret-share`. The container keeps its original image and settings.
 - **Change ports.** In the quick start, replace `-p 127.0.0.1:5050:5050` with `-e PORT=5051 -p 127.0.0.1:5051:5051`. Open [127.0.0.1:5051](http://127.0.0.1:5051). Keep the host and container ports equal for local links.
-- **Upgrade.** Pull the desired tag first, for example `docker pull juanfontes/one-time-secret-share:2.0.2`. Confirm the current container uses the named volume with `docker inspect secret-share --format '{{json .Mounts}}'`. Stop it, remove only the stopped container with `docker rm secret-share` and repeat the quick start with the new tag, the same volume and any custom options. Pulling an image alone leaves the running version unchanged.
+- **Upgrade.** Pull the desired tag first, for example `docker pull juanfontes/one-time-secret-share:2.0.3`. Confirm the current container uses the named volume with `docker inspect secret-share --format '{{json .Mounts}}'`. Stop it, remove only the stopped container with `docker rm secret-share` and repeat the quick start with the new tag, the same volume and any custom options. Pulling an image alone leaves the running version unchanged.
 
 ### Docker Compose
 
@@ -87,7 +87,9 @@ Compose accepts shell variables or an optional [`.env` file](../.env.example). F
 
 The standalone server also accepts `--bind` (default `127.0.0.1`) and `--data-dir` (environment variable `SECRET_SHARE_DATA_DIR`, default `.secret-share`). Run `./target/release/secret-share --help` to see all options.
 
-The server limits signed reveal attempts to 60 per peer IP per minute. Clients sharing an address share a limit. Creation and reveal forms expire after 30 minutes. Reopen the original page to get a new form.
+The server limits signed reveal attempts to 60 per peer IP per minute. Clients sharing an address share a limit. Creation and reveal forms expire after 30 minutes. Reopen the original link to renew an expired reveal form.
+
+With JavaScript, submitting a draft after 29 minutes first requests a fresh editor from the same origin. This request contains no draft text. If the request fails, keep the tab open and try again. The text and expiration choice stay in the page. Reloading or closing the page clears the draft. Without JavaScript, start with a fresh form if you have left the tab open for 30 minutes.
 
 ### Expiration and revocation
 
@@ -150,7 +152,7 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 ```
 
-The [HTTP tests](../tests/http.test.mjs) need Node.js 24 and a debug build. They use temporary databases and ephemeral loopback ports.
+The [HTTP tests](../tests/http.test.mjs) need Node.js 24 and a debug build. They use temporary databases and ephemeral loopback ports. The proxy test sends the configured HTTPS host to the local HTTP server and checks canonical links, secure cookies, HSTS and host rejection. It does not terminate TLS or test certificates.
 
 ```sh
 cargo build --locked
@@ -203,13 +205,17 @@ Use Node.js 24, Google Chrome and a disposable Compose project. Reserve the name
 
 ```sh
 npm ci --prefix tests/browser --ignore-scripts
+cargo build --locked
+node --test --test-timeout=30000 tests/browser/revoke.test.js
 PORT=51986 PUBLIC_ORIGIN= docker compose -p secret-share-check up --build --detach --wait
 PORT=51986 node tests/smoke.mjs
 PORT=51986 npm --prefix tests/browser run test:app
 PORT=51986 docker compose -p secret-share-check down --volumes
 ```
 
-The [smoke test](../tests/smoke.mjs) races two readers for each of ten messages after GET and HEAD previews. Each pair must produce exactly one successful reveal. The [browser tests](../tests/browser/app.test.js) cover small screens, canceled submissions, clock changes during the countdown, deadlines without JavaScript, clipboard denial, browser history and one-time access. They include automated accessibility checks. Also review keyboard and screen reader behavior manually.
+The [revocation tests](../tests/browser/revoke.test.js) run the local executable with a disposable database. They exercise immediate revocation and a retry after SQLite contention, with and without JavaScript.
+
+The [smoke test](../tests/smoke.mjs) races two readers for each of ten messages after GET and HEAD previews. Each pair must produce exactly one successful reveal. The [browser tests](../tests/browser/app.test.js) cover small screens, draft recovery, duplicate submissions, clock changes during the countdown, deadlines without JavaScript, clipboard denial, browser history and one-time access. They include automated accessibility checks. Also review keyboard and screen reader behavior manually.
 
 ## Project website
 
