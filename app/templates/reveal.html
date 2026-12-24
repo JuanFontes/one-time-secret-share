@@ -1,10 +1,18 @@
 {% extends "base.html" %}
-{% block title %}One-time access{% endblock %}
+{% block title %}{% if refresh %}Refresh your preview{% else %}One-time access{% endif %}{% endblock %}
 {% block content %}
+{% if refresh %}
+<p>This form is no longer valid. Make sure cookies are enabled, then refresh the preview.</p>
+<form method="get">
+    <button type="submit" class="button primary">Refresh preview</button>
+</form>
+<p class="hint">Refreshing won’t reveal the secret or extend the link’s lifetime.</p>
+{% else %}
 <p>Revealing the secret uses the link. Save what you need before you reload or leave the page.</p>
 <form method="post" autocomplete="off">
     <input type="hidden" name="form_token" value="{{ form_token }}">
     <button type="submit" class="button primary">{{ icon('eye') }} Reveal secret</button>
 </form>
 <p class="hint">If the connection drops during the reveal, you may need a new link from the sender.</p>
+{% endif %}
 {% endblock %}

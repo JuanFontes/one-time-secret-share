@@ -178,3 +178,34 @@ test('clipboard fallback, explicit reveal and history preserve one-time delivery
     await reader.getByRole('heading', { name: 'Link unavailable' }).waitFor();
     assert.equal(posts, 2);
 });
+
+test('readers can refresh a rejected reveal without consuming the link', async t => {
+    const browser = await openBrowser(t);
+    for (const javaScriptEnabled of [true, false]) {
+        const page = await browser.newPage({ javaScriptEnabled });
+        page.setDefaultTimeout(4000);
+        const link = await create(page);
+        await page.goto(link);
+        await page.context().clearCookies();
+        const navigations = [];
+        page.on('response', response => {
+            const req = response.request();
+            if (req.isNavigationRequest()) navigations.push([req.method(), response.status()]);
+        });
+
+        await button(page, 'Reveal secret').click();
+        assert.deepEqual(navigations, [['POST', 403]]);
+        assert.ok(!(await page.content()).includes('Room 42'));
+        if (javaScriptEnabled) await checkPage(page);
+        await button(page, 'Refresh preview').click();
+        assert.deepEqual(navigations, [['POST', 403], ['GET', 200]]);
+        assert.equal(new URL(page.url()).pathname, new URL(link).pathname);
+        assert.ok(!(await page.content()).includes('Room 42'));
+
+        await button(page, 'Reveal secret').click();
+        assert.equal(await page.getByLabel('Your secret').inputValue(), sample);
+        await page.goto(link);
+        await button(page, 'Reveal secret').click();
+        await page.getByRole('heading', { name: 'Link unavailable' }).waitFor();
+    }
+});
