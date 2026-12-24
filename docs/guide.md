@@ -11,7 +11,7 @@ Use the [quick start](../README.md#quick-start) to run the [prebuilt image](http
 - **Check readiness.** Run `docker exec secret-share secret-share check`. Success is silent. If it fails, inspect `docker logs --tail 50 secret-share`.
 - **Restart.** Run `docker stop secret-share` and then `docker start secret-share`. The container keeps its original image and settings.
 - **Change ports.** In the quick start, replace `-p 127.0.0.1:5050:5050` with `-e PORT=5051 -p 127.0.0.1:5051:5051`. Open [127.0.0.1:5051](http://127.0.0.1:5051). Keep the host and container ports equal for local links.
-- **Upgrade.** Pull the desired tag first, for example `docker pull juanfontes/one-time-secret-share:2.3.0`. Confirm the current container uses the named volume with `docker inspect secret-share --format '{{json .Mounts}}'`. Stop it, remove only the stopped container with `docker rm secret-share` and repeat the quick start with the new tag, the same volume and any custom options. Pulling an image alone leaves the running version unchanged.
+- **Upgrade.** Pull the desired tag first, for example `docker pull juanfontes/one-time-secret-share:2.3.1`. Confirm the current container uses the named volume with `docker inspect secret-share --format '{{json .Mounts}}'`. Stop it, remove only the stopped container with `docker rm secret-share` and repeat the quick start with the new tag, the same volume and any custom options. Pulling an image alone leaves the running version unchanged.
 
 ### Docker Compose
 
@@ -123,7 +123,7 @@ The menu next to the theme shows **Language** in English or **Idioma** in Portug
 
 With JavaScript, choose **Português (Brasil)**, **Español** or **English** at any point. Only the interface changes. Your draft, one-time link, original deadline and secret text stay intact. Changing languages does not reload the page or submit a form.
 
-The theme menu offers **Light**, **Dark** and **System**. The app saves only language and theme preferences in local storage. Choose **Language** or **Idioma** to follow the browser again. Choose **System** to follow the device theme. When storage is blocked, a choice lasts for the current page.
+Choose **Dark** for a black background and charcoal cards or **Light** for a bright page. **System** follows your device, including changes while the page is open. The app saves only language and theme preferences in local storage. When storage is blocked, a choice lasts for the current page.
 
 Without JavaScript, the menus stay hidden. The app follows the browser language and system theme. Deadlines use UTC instead of the browser’s time zone.
 
@@ -175,6 +175,19 @@ To rotate an externally managed key, stop writes, add the old key to the comma-s
 ## Upgrading an existing installation
 
 ### Updating v2
+
+**Homebrew.** Stop the running server with Ctrl+C. Run the commands below if you used the [Homebrew quick start](../README.md#homebrew). If you set a different data directory, port or public origin, reuse those settings when you restart.
+
+```sh
+brew update
+brew upgrade secret-share
+secret-share --version
+secret-share serve --port 5050 --data-dir "$HOME/.secret-share"
+```
+
+In a second terminal, run `secret-share check --port 5050` to confirm the server is ready.
+
+**Docker and standalone downloads.**
 
 Stop the old server, keep the same data directory or Docker volume, and start the new version with the same address and key. For Docker, follow the [container upgrade steps](#docker-hub). For a standalone install, replace the executable and reuse your original `--data-dir`. Check the server and try a disposable link before sharing new messages.
 
