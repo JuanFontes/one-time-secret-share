@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -15,8 +16,19 @@ export async function workspace(t) {
     return join(root, 'state');
 }
 
+// In proxy mode the startup line reports only the public origin, not the bound port.
+async function loopbackPort() {
+    const listener = createServer().listen(0, '127.0.0.1');
+    await once(listener, 'listening');
+    const { port } = listener.address();
+    await new Promise(resolve => listener.close(resolve));
+    return port;
+}
+
 export async function serve(dir, run, { binary = candidate, env = {} } = {}) {
-    const args = ['serve', '--bind', '127.0.0.1', '--port', '0', '--data-dir', dir];
+    const origin = env.PUBLIC_ORIGIN || undefined;
+    let port = origin ? await loopbackPort() : 0;
+    const args = ['serve', '--bind', '127.0.0.1', '--port', String(port), '--data-dir', dir];
     const child = spawn(resolve(binary), args, {
         cwd: dirname(dir),
         env: { PATH: process.env.PATH, ...env },
@@ -29,9 +41,14 @@ export async function serve(dir, run, { binary = candidate, env = {} } = {}) {
             once(lines, 'line', { signal: AbortSignal.timeout(5000) }),
             exited.then(([code]) => assert.fail(`Server exited during startup (${code})`)),
         ]);
-        const match = line.match(/http:\/\/127\.0\.0\.1:(\d+)$/);
-        assert.ok(match, 'Expected a loopback address on startup');
-        return await run(client(Number(match[1])));
+        if (origin) {
+            assert.ok(line.endsWith(` ${origin}`), 'Expected the public origin on startup');
+        } else {
+            const match = line.match(/http:\/\/127\.0\.0\.1:(\d+)$/);
+            assert.ok(match, 'Expected a loopback address on startup');
+            port = Number(match[1]);
+        }
+        return await run(client(port, origin));
     } finally {
         lines.close();
         child.kill();

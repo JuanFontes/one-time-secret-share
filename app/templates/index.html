@@ -2,7 +2,7 @@
 {% block title %}Share a secret{% endblock %}
 {% block content %}
 {{ sender_guidance('Anyone with the link can reveal your secret once.') }}
-<form action="/" method="post" autocomplete="off">
+<form action="/" method="post" autocomplete="off" data-refresh-after="{{ refresh_after }}">
     <input type="hidden" name="form_token" value="{{ form_token }}">
     <div class="field">
         <div class="label-row">
@@ -32,6 +32,8 @@
         <p class="error" id="expiry-error" role="alert">{% if error and error_field == 'expire' %}{{ error }}{% endif %}</p>
     </div>
     <button type="submit" class="button primary">{{ icon('link') }} Create link</button>
+    <p class="error" id="refresh-error" role="alert"></p>
+    <noscript><p class="hint">Submit within 30 minutes of opening this page. After that, reopen the form before entering a secret.</p></noscript>
 </form>
 {% endblock %}
 {% block footer %}

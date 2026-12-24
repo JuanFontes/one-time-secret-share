@@ -90,7 +90,7 @@
     </section>
     <section id="docker" class="split section" aria-labelledby="docker-title">
       <div>
-        <p class="label">Local setup · v2.0.2</p>
+        <p class="label">Local setup · v2.0.3</p>
         <h2 id="docker-title">Your machine.<br>Your key.</h2>
         <p>Run the prebuilt server from Docker Hub or install it with Homebrew. Docker keeps your database and key in a volume. The Homebrew command stores them in your home directory.</p>
         <a class="text-link" href="https://github.com/JuanFontes/one-time-secret-share#quick-start">Read the setup guide <svg aria-hidden="true"><use href="images/icons.svg#arrow-right"/></svg></a>
@@ -109,7 +109,7 @@
   -v secret-share-data:/data \
   --read-only --cap-drop=ALL \
   --security-opt=no-new-privileges \
-  juanfontes/one-time-secret-share:2.0.2</code></pre>
+  juanfontes/one-time-secret-share:2.0.3</code></pre>
         </div>
         <p class="small">Run once in Bash, Zsh or WSL. Docker pulls the <a href="https://hub.docker.com/r/juanfontes/one-time-secret-share">AMD64 or ARM64 image</a>. Open <code>127.0.0.1:5050</code>. Stop with <code>docker stop secret-share</code> and restart with <code>docker start secret-share</code>.</p>
         <div id="homebrew">
@@ -170,7 +170,8 @@ secret-share serve --port 5050 --data-dir "$HOME/.secret-share"</code></pre>
       </div>
       <div class="questions">
         <details open><summary>Who can read the message?</summary><p>Anyone with the link can reveal it first. Fernet encrypts stored messages. The server handles plaintext when you create or reveal a link.</p></details>
-        <details><summary>Can I take a link back?</summary><p>Keep the sender tab open. Choose Revoke link and confirm before anyone reveals the message. Closing the tab leaves the link active.</p></details>
+        <details><summary>Can I take a link back?</summary><p>Keep the sender tab open to see the countdown. Choose Revoke link and confirm before anyone reveals the message. If the service cannot confirm, wait a few seconds and choose Retry revocation.</p></details>
+        <details><summary>What if I leave the editor open?</summary><p>With JavaScript, the form refreshes before sending if it is about to expire. If the refresh fails, the draft stays in that tab. Without JavaScript, submit within 30 minutes.</p></details>
         <details><summary>What happens after a reveal?</summary><p>Retrieval removes the database entry. A dropped connection can cost you the message. Copies in screenshots, clipboards or backups can still exist.</p></details>
         <details><summary>Can I send a localhost link to a friend?</summary><p>Loopback links work on your computer only. To share across devices, configure a reachable HTTPS address using the <a href="https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md#optional-https-access">HTTPS guide</a>.</p></details>
       </div>

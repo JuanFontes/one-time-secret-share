@@ -76,11 +76,55 @@ if (editor) {
         event.target.removeAttribute("aria-invalid");
         document.getElementById("expiry-error").textContent = "";
     });
-    form.addEventListener("submit", (event) => {
+    const refreshAfter = Number(form.dataset.refreshAfter) * 1000;
+    const submit = form.querySelector('button[type="submit"]');
+    const expiry = document.getElementById("expire");
+    const refreshError = document.getElementById("refresh-error");
+    let started = performance.now();
+    let opened = Date.now();
+    let submission;
+    form.addEventListener("submit", async (event) => {
+        if (event.defaultPrevented || submit.disabled) {
+            event.preventDefault();
+            return;
+        }
         if (!validate(true)) {
             event.preventDefault();
             editor.focus();
+            return;
         }
+        // The server deduplicates by token. Never replace it after a real POST.
+        if (submission && !submission.defaultPrevented) return;
+        if (Math.max(performance.now() - started, Date.now() - opened) < refreshAfter) {
+            submission = event;
+            return;
+        }
+
+        // Renew only on submit. Keep the draft in this tab until the GET succeeds.
+        event.preventDefault();
+        editor.readOnly = expiry.disabled = submit.disabled = true;
+        refreshError.textContent = "";
+        try {
+            const response = await fetch(form.action, {
+                mode: "same-origin", redirect: "error", cache: "no-store",
+                signal: AbortSignal.timeout(8000),
+            });
+            if (!response.ok) throw new Error();
+            const page = new DOMParser().parseFromString(await response.text(), "text/html");
+            const fresh = page.querySelector('form[action="/"][method="post"][data-refresh-after]');
+            const token = fresh?.querySelector('input[type="hidden"][name="form_token"]')?.value;
+            if (!token || !fresh.querySelector('textarea[name="secret"]')) throw new Error();
+            if (!editor.value) return; // The page was cleared during navigation.
+            form.elements.form_token.value = token;
+            started = performance.now();
+            opened = Date.now();
+        } catch {
+            refreshError.textContent = "Couldn’t refresh the form. Your draft is still here. Try again.";
+            return;
+        } finally {
+            editor.readOnly = expiry.disabled = submit.disabled = false;
+        }
+        form.requestSubmit();
     });
 }
 

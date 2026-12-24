@@ -8,12 +8,13 @@ export function field(html, name) {
     return match[1];
 }
 
-export function client(port) {
-    const host = '127.0.0.1';
+export function client(port, origin = `http://127.0.0.1:${port}`) {
+    const { host } = new URL(origin);
 
     async function request(path, { method = 'GET', headers, body } = {}) {
         const req = httpRequest({
-            host, port, path, method, headers, agent: false, signal: AbortSignal.timeout(5000),
+            host: '127.0.0.1', port, path, method, headers: { host, ...headers },
+            agent: false, signal: AbortSignal.timeout(5000),
         });
         const response = once(req, 'response');
         req.end(body);
@@ -33,7 +34,7 @@ export function client(port) {
         assert.equal(status, 200);
         const [session] = headers['set-cookie'] ?? [];
         assert.match(session, /; HttpOnly; SameSite=Lax/);
-        return { cookie: session.split(';')[0], token: field(html, 'form_token'), html };
+        return { cookie: session.split(';')[0], token: field(html, 'form_token'), html, headers };
     }
 
     function post(path, { cookie, token }, fields = {}) {
@@ -52,11 +53,12 @@ export function client(port) {
         // MiniJinja escapes slashes inside the link textarea.
         const match = html.match(/id="secret-url"[^>]*>([^<]+)/);
         assert.ok(match, 'Missing one-time link');
-        const url = new URL(match[1].replaceAll('&#x2f;', '/'));
-        assert.equal(url.origin, `http://${host}:${port}`);
-        assert.match(url.pathname, /^\/secret\/[\w-]{43}$/);
-        return { path: url.pathname, sender, html };
+        const link = match[1].replaceAll('&#x2f;', '/');
+        const { pathname: path } = new URL(link);
+        assert.match(path, /^\/secret\/[\w-]{43}$/);
+        assert.equal(link, origin + path);
+        return { path, sender, html };
     }
 
-    return { request, form, post, create };
+    return { origin, request, form, post, create };
 }
