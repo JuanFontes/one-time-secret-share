@@ -12,6 +12,14 @@
 {% endif %}
 {%- endmacro %}
 
+{% macro revoke_form(label) -%}
+<form action="/revoke" method="post" autocomplete="off">
+    <input type="hidden" name="form_token" value="{{ form_token }}">
+    <input type="hidden" name="revoke_token" value="{{ revoke_token }}">
+    <button type="submit" class="button">{{ label }}</button>
+</form>
+{%- endmacro %}
+
 {% macro copy_control(target, label) -%}
 <button type="button" class="button primary" data-copy="{{ target }}" hidden>
     {{ icon('copy') }} {{ label }}

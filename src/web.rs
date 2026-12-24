@@ -170,6 +170,10 @@ impl App {
             500.. => ("Something went wrong", "Please try again later."),
             _ => ("Invalid request", "Check the address and try again."),
         };
+        self.error_page(status, title, message)
+    }
+
+    fn error_page(&self, status: Status, title: &str, message: &str) -> Response {
         let page = self.render(
             "error.html",
             context! {title, message, code => status.as_u16()},
@@ -330,22 +334,32 @@ async fn revoke(
         &form,
         86400,
     )?;
-    if !app
-        .store
-        .revoke(&form.revoke_token)
-        .await
-        .map_err(storage_failure)?
-    {
-        return Err(Status::NOT_FOUND);
+    match app.store.revoke(&form.revoke_token).await {
+        Ok(true) => app.render("revoked.html", context! {}),
+        Ok(false) => Ok(app.error_page(
+            Status::NOT_FOUND,
+            "Link unavailable",
+            "This link may have expired, been revoked or already been used.",
+        )),
+        Err(StoreError::Database(_)) => {
+            // Reuse the verified form without extending its original lifetime.
+            let page = app.render(
+                "revoke-retry.html",
+                context! {form_token => form.form_token, revoke_token => form.revoke_token},
+            )?;
+            Ok((Status::SERVICE_UNAVAILABLE, page).into_response())
+        }
+        Err(error) => Err(storage_failure(error)),
     }
-    app.render("revoked.html", context! {})
 }
 
 async fn closed(State(app): State<Shared>) -> Reply {
     app.render("closed.html", context! {})
 }
 
-async fn health(State(app): State<Shared>) -> Result<&'static str, Status> {
+pub(crate) const HEALTH_HEADER: &str = "x-secret-share-health";
+
+async fn health(State(app): State<Shared>) -> Result<impl IntoResponse, Status> {
     app.store.check_ready().await.map_err(storage_failure)?;
-    Ok("ok\n")
+    Ok(([(HEALTH_HEADER, "ready")], "ok\n"))
 }
