@@ -8,7 +8,7 @@ use crate::{
 use axum::{
     Extension, Form, Router,
     extract::{ConnectInfo, DefaultBodyLimit, Path, Request, State},
-    http::{HeaderValue, StatusCode as Status, header},
+    http::{HeaderValue, Method, StatusCode as Status, header},
     middleware::{self, Next},
     response::{Html, IntoResponse, Response},
     routing::{get, post},
@@ -73,7 +73,7 @@ async fn protect(State(app): State<Shared>, mut request: Request, next: Next) ->
     let (session, fresh) = app.signer.session(cookie);
     let needs_cookie = fresh
         && valid_host
-        && request.method() == axum::http::Method::GET
+        && request.method() == Method::GET
         && (request.uri().path() == "/" || request.uri().path().starts_with("/secret/"));
     request.extensions_mut().insert(Browser(session.clone()));
     let mut response = if valid_host {
@@ -244,6 +244,20 @@ async fn index(State(app): State<Shared>, Extension(browser): Extension<Browser>
     app.editor(&browser, "10", "", "")
 }
 
+fn deadline_context(deadline: Option<i64>) -> Result<Value, Status> {
+    let Some(deadline) = deadline else {
+        return Ok(context! {});
+    };
+    let expires_at = OffsetDateTime::from_unix_timestamp(deadline)
+        .map_err(|_| Status::INTERNAL_SERVER_ERROR)?
+        .format(&Rfc3339)
+        .map_err(|_| Status::INTERNAL_SERVER_ERROR)?;
+    let remaining_ms = (i128::from(deadline) * 1000
+        - OffsetDateTime::now_utc().unix_timestamp_nanos() / 1_000_000)
+        .max(0) as i64;
+    Ok(context! { expires_at, remaining_ms })
+}
+
 async fn create(
     State(app): State<Shared>,
     Extension(browser): Extension<Browser>,
@@ -280,21 +294,15 @@ async fn create(
         .save(&text, minutes, &form.form_token, &revoke_token)
         .await
         .map_err(storage_failure)?;
-    let expires_at = OffsetDateTime::from_unix_timestamp(deadline)
-        .map_err(|_| Status::INTERNAL_SERVER_ERROR)?
-        .format(&Rfc3339)
-        .map_err(|_| Status::INTERNAL_SERVER_ERROR)?;
-    let remaining_ms = (i128::from(deadline) * 1000
-        - OffsetDateTime::now_utc().unix_timestamp_nanos() / 1_000_000)
-        .max(0) as i64;
     app.render(
         "result.html",
         context! {
-            secret_url => format!("{}/secret/{key}", app.origin.base), expires_at, remaining_ms,
+            secret_url => format!("{}/secret/{key}", app.origin.base),
             local_only => app.origin.local_only,
             expire_label => label,
             form_token => app.signer.issue(&browser.0, &format!("revoke:{revoke_token}"), now()),
             revoke_token,
+            ..deadline_context(Some(deadline))?,
         },
     )
 }
@@ -303,11 +311,22 @@ async fn preview(
     State(app): State<Shared>,
     Extension(browser): Extension<Browser>,
     Path(key): Path<String>,
+    method: Method,
 ) -> Reply {
+    // HEAD requests need neither a deadline lookup nor a session cookie.
+    let deadline = if method == Method::GET {
+        app.store
+            .pending_deadline(&key)
+            .await
+            .map_err(storage_failure)?
+    } else {
+        None
+    };
     app.render(
         "reveal.html",
         context! {
-            form_token => app.signer.issue(&browser.0, &format!("reveal:{key}"), now())
+            form_token => app.signer.issue(&browser.0, &format!("reveal:{key}"), now()),
+            ..deadline_context(deadline)?,
         },
     )
 }

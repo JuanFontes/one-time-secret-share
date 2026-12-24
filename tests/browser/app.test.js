@@ -122,13 +122,47 @@ test('a cancelled submit allows a retry and clock changes do not alter the count
     assert.equal(await page.locator(':focus').innerText(), 'Create another');
 });
 
-test('without JavaScript the result shows the original duration and UTC deadline', async t => {
+test('without JavaScript the result and preview show the same UTC deadline', async t => {
     const browser = await openBrowser(t);
     const page = await browser.newPage({ javaScriptEnabled: false });
     page.setDefaultTimeout(4000);
-    await create(page);
+    const link = await create(page);
     assert.equal(await page.getByRole('timer').innerText(), '1 minute from creation');
-    assert.match(await page.locator('time').innerText(), /\d\d:\d\d:\d\d UTC$/);
+    const deadline = await page.locator('time').innerText();
+    assert.match(deadline, /\d\d:\d\d:\d\d UTC$/);
+    await page.goto(link);
+    assert.equal(await page.locator('time').innerText(), deadline);
+    assert.ok(!(await page.content()).includes('Room 42'));
+    await button(page, 'Reveal secret').click();
+    assert.equal(await page.getByLabel('Your secret').inputValue(), sample);
+});
+
+test('the preview countdown expires without submitting the reveal form', async t => {
+    const browser = await openBrowser(t);
+    const page = await browser.newPage({ viewport: { width: 320, height: 680 } });
+    page.setDefaultTimeout(4000);
+    await page.clock.install();
+    const link = await create(page);
+    const deadline = await page.locator('time').innerText();
+    let posts = 0;
+    page.on('request', req => { if (req.method() === 'POST') posts++; });
+    await page.goto(link);
+    assert.equal(await page.locator('time').innerText(), deadline);
+    await checkPage(page);
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 2000));
+    const timer = page.getByRole('timer');
+    assert.equal(await timer.getAttribute('aria-live'), 'off');
+    const seconds = Number.parseInt(await timer.innerText(), 10);
+    assert.ok(seconds > 1 && seconds < 60);
+    await page.clock.fastForward(1000);
+    assert.equal(await timer.innerText(), `${seconds - 1} sec left`);
+    await button(page, 'Reveal secret').focus();
+    await page.clock.fastForward(60000);
+    assert.equal(await page.locator('h1').innerText(), 'Link expired');
+    assert.match(await page.getByRole('status').innerText(), /Ask the sender/);
+    assert.equal(await page.locator(':focus').getAttribute('role'), 'status');
+    assert.equal(await page.locator('form, button, input, time').count(), 0);
+    assert.equal(posts, 0);
 });
 
 test('clipboard fallback, explicit reveal and history preserve one-time delivery', async t => {

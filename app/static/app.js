@@ -179,6 +179,7 @@ if (deadline) {
         dateStyle: "medium", timeStyle: "long",
     });
     const countdown = document.getElementById("remaining");
+    countdown.hidden = false;
     // A clock adjustment must never discard the only way to revoke a live link.
     const until = performance.now() + Number(deadline.dataset.remainingMs);
     let timer;
@@ -190,11 +191,17 @@ if (deadline) {
         clearFields();
         const message = document.createElement("p");
         message.setAttribute("role", "status");
-        message.textContent = "The time limit has passed. Create a new link to share again.";
+        message.textContent = another
+            ? "The time limit has passed. Create a new link to share again."
+            : "The time limit has passed. Ask the sender for a new link.";
         document.title = "Link expired · One-Time Secret Share";
         document.querySelector("h1").textContent = "Link expired";
-        content.replaceChildren(message, another);
-        if (hadFocus) another.focus();
+        content.replaceChildren(message);
+        if (another) content.append(another);
+        if (hadFocus) {
+            if (!another) message.tabIndex = -1;
+            (another || message).focus();
+        }
     }
 
     function updateDeadline() {

@@ -9,6 +9,7 @@
 <p class="hint">Refreshing won’t reveal the secret or extend the link’s lifetime.</p>
 {% else %}
 <p>Revealing the secret uses the link. Save what you need before you reload or leave the page.</p>
+{% if expires_at %}{{ link_deadline() }}{% endif %}
 <form method="post" autocomplete="off">
     <input type="hidden" name="form_token" value="{{ form_token }}">
     <button type="submit" class="button primary">{{ icon('eye') }} Reveal secret</button>

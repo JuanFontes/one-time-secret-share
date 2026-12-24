@@ -74,6 +74,44 @@ test('a TLS-terminating proxy preserves the public origin and one-time delivery'
     }, { env: { PUBLIC_ORIGIN: origin } });
 });
 
+test('previews show the original deadline only while a link is pending', async t => {
+    const dir = await workspace(t);
+    await serve(dir, async ({ create, request, form, post }) => {
+        const { path, html } = await create('Disposable deadline test');
+        const deadline = /<time datetime="([^"]+)" data-remaining-ms="(\d+)">/;
+        const [, expires, initial] = html.match(deadline);
+        assert.equal((await request(path, { method: 'HEAD' })).status, 200);
+        const reader = await form(path);
+        assert.doesNotMatch(reader.html, /Disposable deadline test|revoke_token/);
+        const [, previewExpiry, remaining] = reader.html.match(deadline);
+        assert.equal(previewExpiry, expires);
+        assert.ok(Number(remaining) > 0 && Number(remaining) <= Number(initial));
+        assert.equal((await form(path)).html.match(deadline)[1], expires);
+        const reveal = await post(path, reader);
+        assert.equal(reveal.status, 200);
+        assert.match(reveal.html, /Disposable deadline test/);
+
+        const revoked = await create('Revoked deadline test');
+        const sender = { cookie: revoked.sender.cookie, token: field(revoked.html, 'form_token') };
+        const fields = { revoke_token: field(revoked.html, 'revoke_token') };
+        assert.equal((await post('/revoke', sender, fields)).status, 200);
+        const expired = await create('Expired deadline test');
+        const db = new DatabaseSync(join(dir, 'secrets.db'));
+        try {
+            db.exec('UPDATE secrets SET expires_at = unixepoch()');
+        } finally {
+            db.close();
+        }
+        const unknown = await form('/secret/unknown');
+        assert.doesNotMatch(unknown.html, /data-remaining-ms/);
+        for (const url of [path, revoked.path, expired.path]) {
+            const preview = await form(url);
+            assert.equal(preview.html.replace(preview.token, ''), unknown.html.replace(unknown.token, ''));
+            assert.equal((await post(url, preview)).status, 404);
+        }
+    });
+});
+
 test('a private key and a one-time link survive restart', async t => {
     const dir = await workspace(t);
     const { path } = await serve(dir, app => app.create('survives restart'));
@@ -204,7 +242,11 @@ test('a v1 Fernet link survives an incorrect key and works once after rotation',
         db.close();
     }
     await serve(dir, async ({ form, post }) => {
-        const result = await post(path, await form(path));
+        const reader = await form(path);
+        // An older link's deadline is available even when the current key cannot decrypt it.
+        assert.match(reader.html, /data-remaining-ms/);
+        assert.doesNotMatch(reader.html, /déjà/);
+        const result = await post(path, reader);
         assert.equal(result.status, 503);
         assert.equal(result.headers['retry-after'], '5');
         assert.doesNotMatch(result.html, /déjà/);

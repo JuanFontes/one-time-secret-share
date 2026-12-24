@@ -32,6 +32,12 @@ test('upgrading preserves pending links, signed forms and one-time delivery', as
 
     await serve(dir, async app => {
         const { pending, revocable, revoked, consumed, reader, creator } = before;
+        const preview = await app.form(pending.path);
+        const deadline = /<time datetime="([^"]+)"/;
+        const original = pending.html.match(deadline);
+        assert.ok(original, 'The previous release must provide a sender deadline');
+        assert.equal(preview.html.match(deadline)?.[1], original[1]);
+        assert.doesNotMatch(preview.html, /Pending across upgrade/);
         const result = await app.post(pending.path, reader);
         assert.equal(result.status, 200);
         assert.match(result.html, /Pending across upgrade/);
