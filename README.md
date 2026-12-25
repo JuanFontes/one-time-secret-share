@@ -37,7 +37,7 @@ docker run -d --name secret-share \
   -v secret-share-data:/data \
   --read-only --cap-drop=ALL \
   --security-opt=no-new-privileges \
-  juanfontes/one-time-secret-share:2.3.1
+  juanfontes/one-time-secret-share:2.3.2
 ```
 
 Open **[127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `docker stop secret-share` and start again with `docker start secret-share`.
@@ -167,27 +167,30 @@ In a second terminal, run `./target/release/secret-share check --port 5050`. A s
 <details>
 <summary><strong>Docker Compose</strong> · Use the published image or build from source</summary>
 
-To run the published image, copy the [Compose example](docs/docker-hub.md#docker-compose) into `compose.yaml` in an empty folder, then run `docker compose up -d --wait`.
+**Run the published image.** Start in an empty folder. These commands [download compose.yaml](https://raw.githubusercontent.com/JuanFontes/one-time-secret-share/v2.3.2/compose.yaml) and start the service. If you saved the file manually, run only the second line.
 
-To build the repository version, use Git and the Docker Compose plugin.
+```sh
+curl -fsSL -o compose.yaml https://raw.githubusercontent.com/JuanFontes/one-time-secret-share/v2.3.2/compose.yaml &&
+  docker compose up -d --wait
+```
+
+**Build from a clone.** Compose automatically loads [compose.override.yaml](compose.override.yaml) to build a local image and keep the `secret-share-v2` project name.
 
 ```sh
 git clone https://github.com/JuanFontes/one-time-secret-share.git
 cd one-time-secret-share
-./start.sh
+docker compose up -d --build --wait --wait-timeout 90
 ```
 
-The [startup script](start.sh) builds the server and waits for [127.0.0.1:5050](http://127.0.0.1:5050) to be ready. The first start creates the database and key in the Compose volume. No `.env` file is required.
+Open [127.0.0.1:5050](http://127.0.0.1:5050). Both setups accept [optional settings](docs/guide.md#configuration) from the shell or a `.env` file next to `compose.yaml`. If port 5050 is busy, put `PORT=5051` in `.env`, repeat the startup command and open [127.0.0.1:5051](http://127.0.0.1:5051).
+
+**Already running the service?** The quick start, Compose download and clone use different volumes by default. [Check your project and volume](docs/guide.md#docker-compose) before switching to keep your database and key.
 
 | Task | Command |
 | --- | --- |
-| Start or rebuild from the repository | `./start.sh` |
-| Build directly with Compose | `docker compose up --build --detach --wait` |
 | Check the service | `docker compose ps` |
 | View logs | `docker compose logs --tail 50 web` |
 | Stop and keep the volume | `docker compose down` |
-
-If port 5050 is busy, use `PORT=5051 ./start.sh` in the repository and open [127.0.0.1:5051](http://127.0.0.1:5051).
 
 </details>
 
@@ -202,7 +205,7 @@ If port 5050 is busy, use `PORT=5051 ./start.sh` in the repository and open [127
 | [SQLite and SQLx](src/store.rs) | Store encrypted messages and token hashes. A write transaction allows only one successful reveal. |
 | [Fernet](src/config.rs) | Encrypts messages at rest and supports [key rotation](docs/guide.md#key-rotation). |
 | [HMAC-SHA256](src/auth.rs) | Signs time-limited forms tied to the browser session and the requested action. |
-| [Docker Compose](docker-compose.yml) | Builds the [image](Dockerfile) and runs the service with persistent storage. |
+| [Docker Compose](compose.yaml) | Runs the published image with persistent storage. The [override](compose.override.yaml) builds the [image](Dockerfile) from a clone. |
 
 ## Privacy and limits
 

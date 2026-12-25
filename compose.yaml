@@ -1,7 +1,6 @@
-name: secret-share-v2
 services:
   web:
-    build: .
+    image: juanfontes/one-time-secret-share:2.3.2
     ports:
       - "127.0.0.1:${PORT:-5050}:${PORT:-5050}"
     environment:

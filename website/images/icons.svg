@@ -25,25 +25,9 @@
   <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
   <path d="M3 3v5h5" />
 </symbol>
-<symbol id="check" viewBox="0 0 24 24">
-  <path d="M20 6 9 17l-5-5" />
-</symbol>
-<symbol id="eye-off" viewBox="0 0 24 24">
-  <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49" />
-  <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
-  <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
-  <path d="m2 2 20 20" />
-</symbol>
 <symbol id="link" viewBox="0 0 24 24">
   <path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13" />
   <path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11" />
   <path d="m9 15 6-6" />
-</symbol>
-<symbol id="clock-3" viewBox="0 0 24 24">
-  <circle cx="12" cy="12" r="10" />
-  <path d="M12 6v6h4" />
-</symbol>
-<symbol id="chevron-down" viewBox="0 0 24 24">
-  <path d="m6 9 6 6 6-6" />
 </symbol>
 </svg>

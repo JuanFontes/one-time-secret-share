@@ -11,21 +11,41 @@ Use the [quick start](../README.md#quick-start) to run the [prebuilt image](http
 - **Check readiness.** Run `docker exec secret-share secret-share check`. Success is silent. If it fails, inspect `docker logs --tail 50 secret-share`.
 - **Restart.** Run `docker stop secret-share` and then `docker start secret-share`. The container keeps its original image and settings.
 - **Change ports.** In the quick start, replace `-p 127.0.0.1:5050:5050` with `-e PORT=5051 -p 127.0.0.1:5051:5051`. Open [127.0.0.1:5051](http://127.0.0.1:5051). Keep the host and container ports equal for local links.
-- **Upgrade.** Pull the desired tag first, for example `docker pull juanfontes/one-time-secret-share:2.3.1`. Confirm the current container uses the named volume with `docker inspect secret-share --format '{{json .Mounts}}'`. Stop it, remove only the stopped container with `docker rm secret-share` and repeat the quick start with the new tag, the same volume and any custom options. Pulling an image alone leaves the running version unchanged.
+- **Upgrade.** Pull the desired tag first, for example `docker pull juanfontes/one-time-secret-share:2.3.2`. Confirm the current container uses the named volume with `docker inspect secret-share --format '{{json .Mounts}}'`. Stop it, remove only the stopped container with `docker rm secret-share` and repeat the quick start with the new tag, the same volume and any custom options. Pulling an image alone leaves the running version unchanged.
 
 ### Docker Compose
 
-The [source build](../README.md#build-with-docker-compose) uses a separate volume. If you already run Compose, keep the same project name and rebuild in place to preserve your existing links.
+Choose one setup per port. For an existing service, [check the project and volume](#updating-v2) before changing files.
 
-From the repository root, run `./start.sh` or use Compose directly.
+**Published image.** Save [compose.yaml for v2.3.2](https://raw.githubusercontent.com/JuanFontes/one-time-secret-share/v2.3.2/compose.yaml) in an empty folder and run this command there. The file uses `juanfontes/one-time-secret-share:2.3.2` and needs no source checkout.
 
 ```sh
-docker compose up --build --detach --wait
+docker compose up -d --wait
 ```
 
-Open [127.0.0.1:5050](http://127.0.0.1:5050). The [Compose project](../docker-compose.yml) runs one service, `web`, as UID 10001. The Rust server handles requests and removes expired records once a minute in batches of up to 256. An expired message is unavailable even if cleanup has yet to run.
+**Source build.** From the [repository root](../README.md#build-with-docker-compose), Compose automatically combines [compose.yaml](../compose.yaml) and [compose.override.yaml](../compose.override.yaml). The override keeps the default project name `secret-share-v2` and builds a local image tagged `<project>-web:local`. The published image tag stays intact.
 
-By default, the project is named `secret-share-v2`. Its `secret-share-v2_state` volume mounts at `/data` and holds both `secrets.db` and the generated `secret.key`. Anyone who can read that volume can decrypt pending messages. Protect backups just as carefully. Only restore database files and SQLite journals from a trusted source.
+```sh
+docker compose up -d --build --wait --wait-timeout 90
+```
+
+The [`./start.sh` script](../start.sh) remains available for compatibility. If you [specify files](https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/) with `-f` or `COMPOSE_FILE`, Compose skips automatic discovery. For a source build, include **both** files in order.
+
+```sh
+docker compose -f compose.yaml -f compose.override.yaml up -d --build --wait --wait-timeout 90
+```
+
+For [`COMPOSE_FILE`](https://docs.docker.com/compose/how-tos/environment-variables/envvars/#compose_file), use `compose.yaml:compose.override.yaml` on macOS and Linux or `compose.yaml;compose.override.yaml` on Windows. Selecting only `compose.yaml` runs the published image and can change the project and volume.
+
+Open [127.0.0.1:5050](http://127.0.0.1:5050). Both setups run one service, `web`, as UID 10001. The Rust server handles requests and removes expired records once a minute in batches of up to 256. An expired message is unavailable even if cleanup has yet to run.
+
+| Setup | Default project | Volume mounted at `/data` |
+| --- | --- | --- |
+| Docker quick start | None | `secret-share-data` |
+| Compose download | Folder name | `<project>_state` |
+| Repository clone | `secret-share-v2` | `secret-share-v2_state` |
+
+The volume holds both `secrets.db` and the generated `secret.key`. Anyone who can read that volume can decrypt pending messages. Protect backups just as carefully. Only restore database files and SQLite journals from a trusted source.
 
 - `docker compose ps` shows the health status. Check `docker compose logs --tail 50 web` for startup or cleanup errors.
 - `docker compose down` stops the service and preserves the volume. Adding `--volumes` deletes the database and the key.
@@ -102,11 +122,11 @@ Keep using `check` for silent readiness probes.
 
 ## Configuration
 
-Compose accepts shell variables or an optional [`.env` file](../.env.example). For example, `PORT=5051 ./start.sh` runs on [127.0.0.1:5051](http://127.0.0.1:5051). The standalone executable reads environment variables and command-line options directly. It does not load `.env`.
+Both Compose setups read the four settings below from the shell or an optional [`.env` file](../.env.example) next to `compose.yaml`. Shell values take precedence. For example, put `PORT=5051` in `.env` and repeat your [Compose startup command](#docker-compose) to use [127.0.0.1:5051](http://127.0.0.1:5051). The standalone executable reads environment variables and command-line options directly. It does not load `.env`.
 
 | Variable | Standalone option | Default | Effect |
 | --- | --- | --- | --- |
-| `PORT` | `--port` | `5050` | HTTP port. Compose publishes it on 127.0.0.1 only. |
+| `PORT` | `--port` | `5050` | HTTP port. Compose uses the same port inside the container and on the host, bound to 127.0.0.1 only. |
 | `PUBLIC_ORIGIN` | `--origin` | Local only | Canonical HTTPS address for generated links and host validation. |
 | `CREATIONS_PER_MINUTE` | `--creations-per-minute` | `20` | Creation attempts per peer IP with a valid form signature, including invalid input. |
 | `GLOBAL_CREATIONS_PER_MINUTE` | `--global-creations-per-minute` | `120` | Creation attempts across all peers that pass input validation. |
@@ -143,10 +163,10 @@ Keep the **Link ready** tab open if you might need to revoke a link. Choose **Re
 
 **Local mode** means a one-time link works only on the device running the server. The sender sees this notice before creating or copying a link that points to localhost or a loopback IP address, even over HTTPS.
 
-To share across devices, put a TLS reverse proxy in front of the private HTTP service. Set the public origin before creating links.
+To share across devices, put a TLS reverse proxy in front of the private HTTP service. Set the public origin before creating links. For Compose, add this line to `.env` and repeat your [startup command](#docker-compose).
 
-```sh
-PUBLIC_ORIGIN=https://share.example.com ./start.sh
+```dotenv
+PUBLIC_ORIGIN=https://share.example.com
 ```
 
 Replace the example with your canonical HTTPS origin, including a nonstandard port if needed. Omit paths, credentials, queries and fragments. This setting alone creates no public endpoint.
@@ -191,6 +211,13 @@ In a second terminal, run `secret-share check --port 5050` to confirm the server
 
 Stop the old server, keep the same data directory or Docker volume, and start the new version with the same address and key. For Docker, follow the [container upgrade steps](#docker-hub). For a standalone install, replace the executable and reuse your original `--data-dir`. Check the server and try a disposable link before sharing new messages.
 
+**Docker Compose.** Before upgrading, run `docker compose ls` to identify the running project. Check the volume mounted at `/data` with `docker inspect "$(docker compose ps -q web)" --format '{{json .Mounts}}'` from the original folder. Keep the same project name, including any custom `-p` or `COMPOSE_PROJECT_NAME` setting, and preserve your configuration.
+
+- **Earlier Docker Hub example or single-file download.** Keep the same folder and `state` volume. Update the image tag in place or merge your changes into the [new file](#docker-compose). Review any existing shell or `.env` values before starting. Run `docker compose pull` and then `docker compose up -d --wait`.
+- **Earlier repository clone.** Update the checkout in place. The [two Compose files](#docker-compose) replace `docker-compose.yml` and reuse `secret-share-v2_state` by default. Update any scripts that specify the old filename. Run `docker compose up -d --build --wait --wait-timeout 90`.
+
+**Switching from `docker run` to Compose.** To reuse `secret-share-data`, stop the original container and declare the [existing volume](https://docs.docker.com/reference/compose-file/volumes/#external) in `compose.yaml`. Set `name: secret-share-data` and `external: true` under the top-level `volumes.state` entry. Start Compose and check the new container's mounts before creating links. Never run two servers against the same volume.
+
 ### Moving from v1 to v2
 
 The Python version is preserved on [`legacy/v1`](https://github.com/JuanFontes/one-time-secret-share/tree/legacy/v1) and at [`v1.0.0`](https://github.com/JuanFontes/one-time-secret-share/tree/v1.0.0). Version 2.0 uses a separate Docker project and volume. It does not import v1 messages or reuse the v1 key automatically.
@@ -206,6 +233,8 @@ Cookies and signed forms from v1 do not transfer to v2. **Never serve two writab
 Run commands from the repository root. Rebuild after changing [templates](../app/templates/) or [assets](../app/static/) because the executable embeds them. Use `cargo run --locked` to build and start a development instance.
 
 ### Verification
+
+Run `python3 tests/compose.py` with Python 3.11 or later and the Docker Compose plugin to [check both Compose setups](../tests/compose.py). The test checks the image, volume, port and environment settings in temporary folders. It runs without a Docker daemon.
 
 Choose checks that cover your changes. [CI](../.github/workflows/ci.yml) runs Rust checks and exercises the server over HTTP.
 
@@ -270,7 +299,7 @@ Use Node.js 24, Google Chrome and a disposable Compose project. Reserve the name
 npm ci --prefix tests/browser --ignore-scripts
 cargo build --locked
 node --test --test-timeout=30000 tests/browser/{language,qr,revoke,share,theme}.test.js
-PORT=51986 PUBLIC_ORIGIN= docker compose -p secret-share-check up --build --detach --wait
+PORT=51986 PUBLIC_ORIGIN= docker compose -p secret-share-check up -d --build --wait --wait-timeout 90
 PORT=51986 node tests/smoke.mjs
 PORT=51986 npm --prefix tests/browser run test:app
 PORT=51986 docker compose -p secret-share-check down --volumes
