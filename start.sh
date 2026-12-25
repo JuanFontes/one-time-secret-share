@@ -1,5 +1,5 @@
 #!/bin/sh
-# The server creates its key inside the persistent volume on first start.
+# Compatibility entry point for existing checkouts and v2 release notes.
 set -eu
 cd "$(dirname "$0")"
 docker compose version >/dev/null

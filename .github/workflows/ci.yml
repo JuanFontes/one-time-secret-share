@@ -3,15 +3,17 @@ name: CI - One-Time Secret Share
 on:
   push:
     branches: [main]
-    paths-ignore: &docs
+    paths-ignore: &skip-app
       - '**.md'
       - 'docs/**'
       - 'website/**'
       - '.github/workflows/pages.yml'
       - 'tests/browser/pages.test.js'
+      - '.github/workflows/compose.yml'
+      - 'tests/compose.py'
   pull_request:
     branches: [main]
-    paths-ignore: *docs
+    paths-ignore: *skip-app
   workflow_dispatch:
 
 concurrency:
@@ -64,7 +66,11 @@ jobs:
       - name: Check the documented startup, concurrent readers and browser flows
         run: |
           trap 'docker compose down --volumes' EXIT
-          ./start.sh
+          if [ "$RUNNER_ARCH" = X64 ]; then
+            docker compose up --build --detach --wait --wait-timeout 90
+          else
+            ./start.sh
+          fi
           node tests/smoke.mjs
           if [ "$RUNNER_ARCH" = X64 ]; then
             npm ci --prefix tests/browser --ignore-scripts --no-audit --no-fund

@@ -1,0 +1,7 @@
+# A checkout builds its own image and keeps the original v2 project volume.
+name: secret-share-v2
+services:
+  web:
+    build: .
+    image: ${COMPOSE_PROJECT_NAME}-web:local
+    pull_policy: build

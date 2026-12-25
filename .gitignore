@@ -11,6 +11,7 @@ secret.key
 
 # Build outputs and test dependencies
 /target/
+/binaries/
 /dist/
 node_modules/
 .DS_Store

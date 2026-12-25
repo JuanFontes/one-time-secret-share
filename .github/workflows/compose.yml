@@ -1,0 +1,36 @@
+name: Compose configuration
+
+on:
+  push:
+    branches: [main]
+    paths: &compose-files
+      - 'compose.yaml'
+      - 'compose.override.yaml'
+      - '.env.example'
+      - 'Cargo.toml'
+      - 'Dockerfile'
+      - 'start.sh'
+      - 'README.md'
+      - 'docs/docker-hub.md'
+      - 'docs/guide.md'
+      - 'website/index.html'
+      - 'tests/compose.py'
+      - '.github/workflows/compose.yml'
+  pull_request:
+    branches: [main]
+    paths: *compose-files
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  config:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the published image and local build configurations
+        run: python3 tests/compose.py

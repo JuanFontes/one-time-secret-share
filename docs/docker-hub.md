@@ -16,7 +16,7 @@ docker run -d --name secret-share \
   -v secret-share-data:/data \
   --read-only --cap-drop=ALL \
   --security-opt=no-new-privileges \
-  juanfontes/one-time-secret-share:2.3.1
+  juanfontes/one-time-secret-share:2.3.2
 ```
 
 Open **[http://127.0.0.1:5050](http://127.0.0.1:5050)** on this computer. Stop with `docker stop secret-share` and restart with `docker start secret-share`.
@@ -41,29 +41,16 @@ Keep the sender’s **Link ready** tab open to see the countdown and revoke the 
 
 ## Docker Compose
 
-For a fresh Compose setup, save this as `compose.yaml` in an empty folder. It uses the prebuilt image and keeps its own volume. If you tried the quick start, stop that container first to free port 5050.
+For a fresh install, start in an empty folder. If you tried the quick start, stop that container first to free port 5050. Compose uses a separate volume.
 
-```yaml
-services:
-  web:
-    image: juanfontes/one-time-secret-share:2.3.1
-    ports:
-      - "127.0.0.1:5050:5050"
-    volumes:
-      - state:/data
-    read_only: true
-    cap_drop: [ALL]
-    security_opt:
-      - no-new-privileges:true
-    restart: unless-stopped
-
-volumes:
-  state:
-```
+These commands [download compose.yaml](https://raw.githubusercontent.com/JuanFontes/one-time-secret-share/v2.3.2/compose.yaml) and start the prebuilt image. If you saved the file manually, run only the second line.
 
 ```sh
-docker compose up -d --wait
+curl -fsSL -o compose.yaml https://raw.githubusercontent.com/JuanFontes/one-time-secret-share/v2.3.2/compose.yaml &&
+  docker compose up -d --wait
 ```
+
+Open [127.0.0.1:5050](http://127.0.0.1:5050). Compose names the volume `<project>_state` using the folder name as the default project. Keep the same project on upgrades. A [repository clone](https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md#docker-compose) automatically builds a local image under the `secret-share-v2` project.
 
 ## Everyday commands
 
@@ -80,6 +67,8 @@ A successful `check` exits silently. Run it inside the container so the command 
 Run [`doctor`](https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md#diagnose-an-installation) to inspect the service, volume, key configuration and origin. A local-only warning is expected for the quick start. The report omits keys and links.
 
 ## Configuration
+
+The Compose file reads these four settings from your shell or an optional `.env` file in the same folder. For example, put `PORT=5051` in `.env` and run `docker compose up -d --wait` to use 5051 on both the host and the container.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -100,9 +89,9 @@ Run [`doctor`](https://github.com/JuanFontes/one-time-secret-share/blob/main/doc
 
 ## Tags and upgrades
 
-Use **`2.3.1`** to pin this release or **`latest`** to follow the newest published image. Docker selects the Linux build for your CPU, including ARM64 on Apple silicon. Each compressed image is about 7 MiB.
+Use **`2.3.2`** to pin this release or **`latest`** to follow the newest published image. Docker selects the Linux build for your CPU, including ARM64 on Apple silicon. Each compressed image is about 7 MiB.
 
 - **Docker run** users can [replace the container](https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md#docker-hub) using the new tag and the original volume.
-- **Compose** users can update the tag, run `docker compose pull` and then `docker compose up -d --wait` from the same folder. Keep the volume. The `--volumes` flag on `docker compose down` deletes it.
+- **Compose download** users can update the tag, run `docker compose pull` and then `docker compose up -d --wait` from the same folder. If you used the earlier Docker Hub example, [check the project name and volume](https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md#updating-v2) before replacing your file. The `--volumes` flag on `docker compose down` deletes the volume.
 
 [Release notes](https://github.com/JuanFontes/one-time-secret-share/releases) · [Build status](https://github.com/JuanFontes/one-time-secret-share/actions/workflows/ci.yml) · [Developer guide](https://github.com/JuanFontes/one-time-secret-share/blob/main/docs/guide.md) · [Report an issue](https://github.com/JuanFontes/one-time-secret-share/issues) · [MIT license](https://github.com/JuanFontes/one-time-secret-share/blob/main/LICENSE)

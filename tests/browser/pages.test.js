@@ -11,6 +11,7 @@ const readme = await readFile(new URL('../../README.md', import.meta.url), 'utf8
 const cargo = await readFile(new URL('../../Cargo.toml', import.meta.url), 'utf8');
 const version = cargo.match(/^version = "([^"]+)"/m)[1];
 const image = 'juanfontes/one-time-secret-share';
+const compose = `https://raw.githubusercontent.com/JuanFontes/one-time-secret-share/v${version}/compose.yaml`;
 const startup = readme.match(/```sh\n(docker run [\s\S]+?)\n```/)?.[1];
 const brewInstall = 'brew install juanfontes/tap/secret-share';
 const brewStart = 'secret-share serve --port 5050 --data-dir "$HOME/.secret-share"';
@@ -42,6 +43,7 @@ test('project page works at desktop and phone sizes without a backend', { timeou
     assert.ok(startup?.endsWith(`${image}:${version}`), 'Pin the Docker Hub command to the release');
     assert.ok(startup.includes('127.0.0.1:5050:5050'));
     assert.ok(startup.includes('secret-share-data:/data'));
+    assert.ok(readme.includes(`](${compose})`), 'Link to the Compose file for this release');
     for (const command of [brewInstall, brewStart, releaseStart, windowsStart, sourceStart]) {
         assert.ok(readme.includes(`\n${command}\n`), `Missing README command: ${command}`);
     }
@@ -71,6 +73,8 @@ test('project page works at desktop and phone sizes without a backend', { timeou
     assert.match(await page.locator('.stack').innerText(), /Rust/);
     assert.equal(await page.locator('#docker a[href*="hub.docker.com"]').getAttribute('href'),
         `https://hub.docker.com/r/${image}`);
+    assert.equal(await page.getByRole('link', { name: 'Download compose.yaml' }).getAttribute('href'), compose);
+    assert.ok((await page.locator('#docker').innerText()).includes('docker compose up -d --wait'));
     assert.equal(await page.locator('#docker .small code').first().innerText(), '127.0.0.1:5050');
     assert.ok((await page.locator('#terminal').textContent()).includes(windowsStart));
     assert.deepEqual(await page.evaluate(() => Array.from(document.links)
