@@ -10,7 +10,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/build/target,id=secret-share-musl-${TARGETARCH} \
     cargo build --locked --release && cp target/release/secret-share /secret-share
 
-FROM alpine:3.23
+FROM alpine:3.25
 LABEL org.opencontainers.image.source="https://github.com/JuanFontes/one-time-secret-share" \
       org.opencontainers.image.licenses="MIT"
 RUN mkdir -m 0700 /data && chown 10001:10001 /data
