@@ -1,4 +1,4 @@
-FROM rust:1.100-alpine3.23 AS build
+FROM rust:1.101-alpine3.23 AS build
 ARG TARGETARCH
 RUN apk add --no-cache musl-dev gcc
 WORKDIR /build
